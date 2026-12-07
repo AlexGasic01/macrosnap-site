@@ -3,8 +3,10 @@
 Design for per-video tracking on the creator dashboard, where **view counts
 are entered by hand** by MacroSnap rather than pulled from a platform API.
 
-Nothing here is built yet. This is the agreed shape, written down so the
-site and the master dashboard build against the same model.
+**The creator side is built and deployed.** Link submission, the video rail
+and the read-only view all work. What is NOT built is the admin side: view
+counts and accept/reject are SQL for now (§9), and the master dashboard is
+where that UI belongs.
 
 Companion docs: `CREATOR-DASHBOARD.md` (the stats dashboard),
 `AGREEMENT-FOR-DASHBOARD.md` (the agreement system), `CREATOR-AGREEMENT.md`.
@@ -47,6 +49,9 @@ one bug away from a creator writing their own.
 ---
 
 ## 3. The table
+
+The migration is `supabase/creator_videos.sql`, with the operational
+queries in it. Abbreviated here:
 
 ```sql
 create table if not exists public.creator_videos (
@@ -180,7 +185,46 @@ flow and much the cheaper build. File upload can come later if wanted.
 
 ---
 
-## 8. Not decided
+## 8. What is built, and what is not
+
+| | |
+|---|---|
+| `supabase/creator_videos.sql` | the table, the `referral_code` link, and the queues as commented queries |
+| `POST /api/creator-videos` | `action: "list"` and `action: "submit"`, token-authed exactly as `creator-stats` is |
+| `/creator` page | the rail, the submit form, all four states |
+| **Admin entry** | **not built** — run the SQL in the migration, or build it into the master dashboard |
+| **File upload** | **not built** — see below |
+
+### The endpoint
+
+`{ token, action: "submit", url, platform, postedAt }` →
+`422 bad_url` / `bad_platform` / `bad_posted_at` / `posted_in_future` /
+`too_late`, `409 already_submitted`, `404 not_found`, `500 not_configured`,
+`502 upstream`.
+
+A creator can submit a link and read their own rows. They cannot write
+`views`, `status`, `reject_reason` or `earnings_usd` — those are not
+accepted from the browser at all.
+
+Clause 3.4 is enforced in code: a `postedAt` more than 24 hours old is
+rejected with `too_late`. Without that, submitting late would *extend* the
+counting window rather than forfeit it.
+
+The window and review lengths come from the creator's own `terms` when
+`referral_code` is set, and otherwise from `MS.DEFAULTS` in
+`lib/agreement-engine.js` — which the endpoint `require`s, so there is one
+source of truth for those numbers.
+
+### File upload: deliberately not built
+
+The mockup showed it as optional. Doing it for real needs a Supabase
+Storage bucket, signed upload URLs (Vercel caps a function body at ~4.5 MB,
+so a video cannot go through the function), content-type and size limits,
+and a cleanup path. It is a day's work and an infrastructure decision, and
+clause 3.4 asks for the link, not the file. Left out rather than faked.
+
+
+## 9. Not decided
 
 - Whether MacroSnap or the creator picks the platform under clause 3.9.
 - Whether rejected videos show their view count or hide it.

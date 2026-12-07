@@ -115,6 +115,55 @@
           Last used <b id="crLastInput">never</b> · last purchase <b id="crLastPurchase">never</b>
         </p>
 
+        <!-- ══════════ VIDEOS ══════════ -->
+        <section class="vids fu" style="--d:.09s" aria-labelledby="crVidTitle">
+
+          <div class="vids-head">
+            <h2 id="crVidTitle">Your videos</h2>
+            <p class="tiny sub">Paste the link within 24 hours of posting. Newest on the left.</p>
+          </div>
+
+          <form class="vid-form" id="crVidForm" novalidate>
+            <label class="vid-f-url">
+              <span class="tiny sub">Video link</span>
+              <input id="crVidUrl" name="url" type="url" inputmode="url"
+                     autocomplete="off" autocapitalize="off" spellcheck="false"
+                     placeholder="https://..." required />
+            </label>
+            <label class="vid-f-plat">
+              <span class="tiny sub">Platform</span>
+              <select id="crVidPlatform" name="platform">
+                <option value="tiktok">TikTok</option>
+                <option value="reels">Instagram Reels</option>
+                <option value="shorts">YouTube Shorts</option>
+              </select>
+            </label>
+            <label class="vid-f-when">
+              <span class="tiny sub">Posted at</span>
+              <input id="crVidPostedAt" name="postedAt" type="datetime-local" required />
+            </label>
+            <button class="btn btn-cta vid-f-go" id="crVidSubmit" type="submit">Submit</button>
+          </form>
+
+          <p class="vid-note tiny" id="crVidNote" role="status" aria-live="polite"></p>
+
+          <div class="vid-axis" aria-hidden="true">
+            <span class="tiny sub">Newest</span><span class="vid-axis-line"></span><span class="tiny sub">Oldest</span>
+          </div>
+
+          <div class="vid-rail" id="crVidRail"></div>
+
+          <p class="tiny sub vid-empty" id="crVidEmpty" hidden>
+            Nothing submitted yet. Post a video, then paste its link above.
+          </p>
+
+          <p class="tiny sub vid-foot">
+            Views are counted for <b id="crVidWindow">1 day</b> after posting, then
+            reviewed. You'll see a decision here before the review period ends.
+          </p>
+
+        </section>
+
         <!-- PAYOUT -->
         <div class="payout-card fu" style="--d:.1s">
           <div class="payout-main">

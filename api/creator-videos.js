@@ -1,0 +1,252 @@
+/* ═══════════════════════════════════════════════════════════
+   POST /api/creator-videos   { token, action }
+
+     action "list"    -> that creator's own videos, newest first
+     action "submit"  -> { url, platform, postedAt } records a new one
+
+   Same trust model as /api/creator-stats: the browser sends a TOKEN, the
+   code is resolved from it server-side, and public.creator_videos is
+   reachable only with the service role key, which never leaves Vercel.
+
+   What a creator can do here is deliberately narrow: submit a link, and
+   read back what was recorded. Views, acceptance and rejection are
+   MacroSnap's to write, never the creator's — see CREATOR-VIDEOS.md §2.
+   ═══════════════════════════════════════════════════════════ */
+
+require("../lib/agreement-engine.js");   // defines globalThis.MS
+
+const SUPABASE_URL = process.env.SUPABASE_URL;
+const SERVICE_KEY  = process.env.SUPABASE_SERVICE_ROLE_KEY;
+
+const PLATFORMS = ["tiktok", "reels", "shorts"];
+
+// Fields the creator may see. reject_reason is included because clause 4.2
+// requires the reason to be given to them. views_source is not: how we got
+// the number is ours.
+const FIELDS = [
+  "id", "video_url", "platform", "posted_at", "submitted_at",
+  "window_closes_at", "review_ends_at", "counts_for_quota",
+  "view_window_days", "review_days",
+  "views", "status", "reject_reason", "earnings_usd", "decided_at"
+].join(",");
+
+const MAX_PER_CREATOR = 500;          // a sane ceiling on one list response
+const SUBMIT_GRACE_MIN = 5;           // clock skew allowance on postedAt
+
+async function sb(path, init) {
+  const r = await fetch(SUPABASE_URL + "/rest/v1/" + path, Object.assign({
+    headers: {
+      apikey: SERVICE_KEY,
+      Authorization: "Bearer " + SERVICE_KEY,
+      Accept: "application/json",
+      "Content-Type": "application/json"
+    }
+  }, init || {}));
+  if (!r.ok) {
+    const err = new Error("supabase " + r.status);
+    err.status = r.status;
+    err.body = await r.text().catch(function () { return ""; });
+    throw err;
+  }
+  return r.status === 204 ? null : r.json();
+}
+
+// PostgREST serialises numeric as a STRING. null is preserved rather than
+// becoming 0 — "not looked up yet" is not "nobody watched it".
+function n(v) {
+  return v === null || v === undefined ? null : Number(v);
+}
+
+/* ── The creator's own terms ───────────────────────────────
+   The View Counting Window and Review Period are per-creator. They are
+   frozen onto the row at submission, so that changing a creator's terms
+   later cannot move a deadline that has already passed. */
+
+async function termsFor(code) {
+  const d = (globalThis.MS && globalThis.MS.DEFAULTS) || {};
+  const fallback = {
+    viewWindow: Number(d.viewWindow) || 1,
+    reviewDays: Number(d.reviewDays) || 2
+  };
+  try {
+    const rows = await sb(
+      "creator_agreements?select=terms&referral_code=eq." +
+      encodeURIComponent(code) + "&limit=1"
+    );
+    const t = rows[0] && rows[0].terms;
+    if (!t) return fallback;
+    return {
+      viewWindow: t.viewWindow === undefined || t.viewWindow === null
+        ? fallback.viewWindow : Math.max(0, parseInt(t.viewWindow, 10) || 0),
+      reviewDays: t.reviewDays === undefined || t.reviewDays === null
+        ? fallback.reviewDays : Math.max(0, parseInt(t.reviewDays, 10) || 0)
+    };
+  } catch (e) {
+    // No linked agreement, or the column is not there yet: the defaults are
+    // what a creator whose terms omit these keys is on anyway.
+    return fallback;
+  }
+}
+
+/* ── Validation ─────────────────────────────────────────── */
+
+function checkUrl(raw) {
+  const s = String(raw || "").trim();
+  if (!s) return { error: "missing_url" };
+  if (s.length > 500) return { error: "url_too_long" };
+  let u;
+  try { u = new URL(s); } catch (e) { return { error: "bad_url" }; }
+  if (u.protocol !== "https:") return { error: "bad_url" };
+  if (!u.hostname || u.hostname.indexOf(".") === -1) return { error: "bad_url" };
+  return { url: u.toString() };
+}
+
+// Clause 3.4: the link is submitted within 24 hours of posting. Enforcing
+// it here rather than only in the contract keeps the window honest — a
+// later submission would otherwise extend the counting window.
+function checkPostedAt(raw) {
+  const t = Date.parse(raw);
+  if (isNaN(t)) return { error: "bad_posted_at" };
+  const now = Date.now();
+  if (t > now + SUBMIT_GRACE_MIN * 60000) return { error: "posted_in_future" };
+  if (now - t > 24 * 3600000) return { error: "too_late" };
+  return { postedAt: new Date(t) };
+}
+
+module.exports = async (req, res) => {
+  res.setHeader("Cache-Control", "no-store");
+
+  if (req.method !== "POST") {
+    res.status(405).json({ error: "method_not_allowed" });
+    return;
+  }
+  if (!SUPABASE_URL || !SERVICE_KEY) {
+    const missing = [];
+    if (!SUPABASE_URL) missing.push("SUPABASE_URL");
+    if (!SERVICE_KEY) missing.push("SUPABASE_SERVICE_ROLE_KEY");
+    res.status(500).json({ error: "not_configured", missing: missing });
+    return;
+  }
+
+  let body = {};
+  try {
+    body = typeof req.body === "string" ? JSON.parse(req.body) : (req.body || {});
+  } catch (e) { /* leaves body empty, which fails the token check */ }
+
+  const token = String(body.token || "");
+  if (!/^[a-f0-9]{32,128}$/i.test(token)) {
+    res.status(404).json({ error: "not_found" });
+    return;
+  }
+
+  try {
+    // Same 404 for unknown and revoked: a caller learns nothing either way.
+    const found = await sb(
+      "creator_tokens?select=code,revoked_at&token=eq." +
+      encodeURIComponent(token) + "&limit=1"
+    );
+    const link = found[0];
+    if (!link || link.revoked_at) {
+      res.status(404).json({ error: "not_found" });
+      return;
+    }
+    const code = link.code;
+
+    /* ── submit ─────────────────────────────────────────── */
+
+    if (body.action === "submit") {
+      const u = checkUrl(body.url);
+      if (u.error) { res.status(422).json({ error: u.error }); return; }
+
+      const platform = String(body.platform || "").toLowerCase();
+      if (PLATFORMS.indexOf(platform) === -1) {
+        res.status(422).json({ error: "bad_platform" });
+        return;
+      }
+
+      const p = checkPostedAt(body.postedAt);
+      if (p.error) { res.status(422).json({ error: p.error }); return; }
+
+      const terms = await termsFor(code);
+      const closes = new Date(p.postedAt.getTime() + terms.viewWindow * 86400000);
+      const ends   = new Date(closes.getTime() + terms.reviewDays * 86400000);
+
+      let row;
+      try {
+        const made = await sb("creator_videos", {
+          method: "POST",
+          headers: {
+            apikey: SERVICE_KEY,
+            Authorization: "Bearer " + SERVICE_KEY,
+            Accept: "application/json",
+            "Content-Type": "application/json",
+            Prefer: "return=representation"
+          },
+          body: JSON.stringify({
+            code:             code,
+            video_url:        u.url,
+            platform:         platform,
+            posted_at:        p.postedAt.toISOString(),
+            view_window_days: terms.viewWindow,
+            review_days:      terms.reviewDays,
+            window_closes_at: closes.toISOString(),
+            review_ends_at:   ends.toISOString()
+          })
+        });
+        row = made && made[0];
+      } catch (e) {
+        // 23505 on creator_videos_url_idx: this creator already submitted
+        // this exact link. Paying it twice is the thing to prevent.
+        if (e.status === 409 || (e.body || "").indexOf("23505") !== -1) {
+          res.status(409).json({ error: "already_submitted" });
+          return;
+        }
+        throw e;
+      }
+
+      res.status(200).json({ ok: true, video: shape(row) });
+      return;
+    }
+
+    /* ── list (the default) ─────────────────────────────── */
+
+    const rows = await sb(
+      "creator_videos?select=" + encodeURIComponent(FIELDS) +
+      "&code=eq." + encodeURIComponent(code) +
+      "&order=posted_at.desc&limit=" + MAX_PER_CREATOR
+    );
+
+    res.status(200).json({ videos: (rows || []).map(shape) });
+  } catch (e) {
+    // Opaque on purpose: upstream detail belongs in the Vercel log.
+    res.status(502).json({ error: "upstream" });
+  }
+};
+
+/* ── Response shape ───────────────────────────────────────
+   `views` stays null when it has not been recorded. The page must show
+   that as "not counted yet", never as 0. */
+
+function shape(r) {
+  if (!r) return null;
+  return {
+    id:               r.id,
+    video_url:        r.video_url,
+    platform:         r.platform,
+    posted_at:        r.posted_at,
+    window_closes_at: r.window_closes_at,
+    review_ends_at:   r.review_ends_at,
+    counts_for_quota: r.counts_for_quota,
+    view_window_days: r.view_window_days,
+    review_days:      r.review_days,
+    views:            r.views === null || r.views === undefined ? null : Number(r.views),
+    status:           r.status,
+    reject_reason:    r.reject_reason || null,
+    earnings_usd:     n(r.earnings_usd),
+    decided_at:       r.decided_at
+  };
+}
+
+module.exports.shape = shape;
+module.exports.checkUrl = checkUrl;
+module.exports.checkPostedAt = checkPostedAt;

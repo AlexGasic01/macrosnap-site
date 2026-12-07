@@ -198,7 +198,11 @@
         return;
       }
       remember(token);
+      currentToken = token;
       paint(row);
+      // Separate call, deliberately: a videos outage must not take the
+      // stats dashboard down with it.
+      loadVideos(token);
     })["catch"](function () {
       fail("Couldn't load your numbers",
            "Something went wrong at our end. Try again in a minute.");
@@ -229,6 +233,229 @@
       history.replaceState(null, "", window.location.pathname);
       fail("Signed out",
            "Open your dashboard link again to get back in.");
+    });
+  }
+
+  /* ══════════════════════════════════════════════════════
+     VIDEOS
+
+     The creator submits a link; MacroSnap records the view count and
+     decides. Everything here is read-only except the submit form.
+     ══════════════════════════════════════════════════════ */
+
+  var VIDEOS_ENDPOINT = "/api/creator-videos";
+
+  var vidForm  = document.getElementById("crVidForm");
+  var vidRail  = document.getElementById("crVidRail");
+  var vidNote  = document.getElementById("crVidNote");
+  var vidEmpty = document.getElementById("crVidEmpty");
+
+  var currentToken = "";
+
+  function videosCall(payload) {
+    return fetch(VIDEOS_ENDPOINT, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Accept": "application/json" },
+      body: JSON.stringify(payload)
+    }).then(function (r) {
+      return r.json()["catch"](function () { return {}; }).then(function (data) {
+        if (!r.ok) {
+          var err = new Error(data.error || ("HTTP " + r.status));
+          err.code = data.error;
+          throw err;
+        }
+        return data;
+      });
+    });
+  }
+
+  // "in 14 hours" / "in 2 days" / "overdue". Deliberately coarse: an exact
+  // countdown invites arguments about minutes.
+  function until(iso) {
+    if (!iso) return "";
+    var ms = new Date(iso).getTime() - Date.now();
+    if (isNaN(ms)) return "";
+    if (ms <= 0) return "any time now";
+    var hours = Math.round(ms / 3600000);
+    if (hours < 1) return "within the hour";
+    if (hours < 36) return "in " + hours + " hour" + (hours === 1 ? "" : "s");
+    return "in " + Math.round(hours / 24) + " days";
+  }
+
+  var PLATFORM_LABEL = { tiktok: "TikTok", reels: "Reels", shorts: "Shorts" };
+
+  // status, as the creator should read it. 'pending' is two different
+  // things depending on whether the counting window has closed.
+  function statusOf(v) {
+    if (v.status === "accepted") return { label: "Accepted", tone: "ok" };
+    if (v.status === "rejected") return { label: "Rejected", tone: "no" };
+    if (v.window_closes_at && Date.now() < new Date(v.window_closes_at).getTime()) {
+      return { label: "Counting views", tone: "wait" };
+    }
+    return { label: "In review", tone: "wait" };
+  }
+
+  function noteFor(v, st) {
+    if (v.status === "rejected") return v.reject_reason || "Does not meet clause 3.3";
+    if (v.status === "accepted") return "Cleared to your balance";
+    if (st.label === "Counting views") return "Window closes " + until(v.window_closes_at);
+    return "Decision due " + until(v.review_ends_at);
+  }
+
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text !== undefined && text !== null) e.textContent = text;
+    return e;
+  }
+
+  function videoCard(v) {
+    var st = statusOf(v);
+
+    var wrap   = el("div", "vid");
+    var phone  = el("div", "vid-phone");
+    var screen = el("div", "vid-screen");
+
+    var plat = el("span", "vid-chip", PLATFORM_LABEL[v.platform] || v.platform);
+    screen.appendChild(plat);
+
+    var card = el("div", "vid-card");
+    card.appendChild(el("span", "vid-card-label", "Views"));
+
+    // views === null means NOT LOOKED UP YET. It is never zero, and must
+    // never render as "0" — the creator would read that as "nobody watched".
+    var counted = v.views !== null && v.views !== undefined;
+    if (counted) {
+      card.appendChild(el("span", "vid-card-n", Number(v.views).toLocaleString()));
+    } else {
+      var dash = el("span", "vid-card-n vid-card-n-none", "—");
+      card.appendChild(dash);
+    }
+
+    var sub;
+    if (!counted)                     sub = "Not counted yet";
+    else if (v.status === "rejected") sub = "No earnings";
+    else if (v.status === "accepted") sub = money(v.earnings_usd) + " earned";
+    else                              sub = "Pending review";
+    card.appendChild(el("span", "vid-card-sub", sub));
+
+    var pill = el("span", "vid-pill vid-pill-" + st.tone, st.label);
+    card.appendChild(pill);
+
+    screen.appendChild(card);
+    screen.appendChild(el("span", "vid-screen-note", noteFor(v, st)));
+    phone.appendChild(screen);
+    wrap.appendChild(phone);
+
+    var foot = el("div", "vid-foot-row");
+    foot.appendChild(el("span", "vid-date", when(v.posted_at)));
+
+    // Only ever link out to a vetted https URL, whatever the row holds.
+    var safe = typeof v.video_url === "string" && /^https:\/\//i.test(v.video_url);
+    if (safe) {
+      var a = el("a", "vid-open", "Open post ↗");
+      a.href = v.video_url;
+      a.target = "_blank";
+      a.rel = "noopener noreferrer";
+      foot.appendChild(a);
+    }
+    wrap.appendChild(foot);
+
+    return wrap;
+  }
+
+  function renderVideos(list) {
+    if (!vidRail) return;
+    vidRail.textContent = "";
+
+    if (!list.length) {
+      if (vidEmpty) vidEmpty.hidden = false;
+      return;
+    }
+    if (vidEmpty) vidEmpty.hidden = true;
+
+    list.forEach(function (v) { vidRail.appendChild(videoCard(v)); });
+
+    var days = list[0].view_window_days;
+    if (days !== null && days !== undefined) {
+      setText("crVidWindow", days + (Number(days) === 1 ? " day" : " days"));
+    }
+  }
+
+  function loadVideos(token) {
+    return videosCall({ token: token, action: "list" })
+      .then(function (data) { renderVideos(data.videos || []); })
+      ["catch"](function () {
+        if (vidNote) {
+          vidNote.textContent = "Couldn't load your videos just now. Reload to try again.";
+          vidNote.className = "vid-note tiny vid-note-bad";
+        }
+      });
+  }
+
+  var SUBMIT_ERRORS = {
+    missing_url:      "Paste the link to your posted video.",
+    bad_url:          "That doesn't look like a video link. It should start with https://",
+    url_too_long:     "That link is too long.",
+    bad_platform:     "Pick the platform you posted on.",
+    bad_posted_at:    "Tell us when you posted it.",
+    posted_in_future: "That time is in the future — check it.",
+    too_late:         "Links must be submitted within 24 hours of posting (clause 3.4). Message us and we'll sort it out.",
+    already_submitted:"You've already submitted that link.",
+    not_found:        "Your dashboard link isn't valid any more. Ask us for a fresh one."
+  };
+
+  // datetime-local wants a local-time string with no zone, so the usual
+  // toISOString() is wrong here — it would offset the value by the user's
+  // own timezone and silently backdate the post.
+  function localNow() {
+    var d = new Date();
+    d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
+    return d.toISOString().slice(0, 16);
+  }
+
+  if (vidForm) {
+    var postedAtInput = document.getElementById("crVidPostedAt");
+    if (postedAtInput && !postedAtInput.value) postedAtInput.value = localNow();
+
+    vidForm.addEventListener("submit", function (ev) {
+      ev.preventDefault();
+      if (!currentToken) return;
+
+      var urlInput = document.getElementById("crVidUrl");
+      var platform = document.getElementById("crVidPlatform");
+      var btn      = document.getElementById("crVidSubmit");
+
+      var raw = (postedAtInput && postedAtInput.value) || "";
+      // The input gives local wall-clock time; make it an instant.
+      var postedAt = raw ? new Date(raw).toISOString() : "";
+
+      if (btn) { btn.disabled = true; btn.textContent = "Submitting…"; }
+      if (vidNote) { vidNote.textContent = ""; vidNote.className = "vid-note tiny"; }
+
+      videosCall({
+        token: currentToken,
+        action: "submit",
+        url: urlInput ? urlInput.value : "",
+        platform: platform ? platform.value : "",
+        postedAt: postedAt
+      }).then(function () {
+        if (urlInput) urlInput.value = "";
+        if (postedAtInput) postedAtInput.value = localNow();
+        if (vidNote) {
+          vidNote.textContent = "Submitted. We'll record the views once the window closes.";
+          vidNote.className = "vid-note tiny vid-note-ok";
+        }
+        return loadVideos(currentToken);
+      })["catch"](function (err) {
+        if (vidNote) {
+          vidNote.textContent = SUBMIT_ERRORS[err.code] ||
+            "Couldn't submit that just now. Try again in a minute.";
+          vidNote.className = "vid-note tiny vid-note-bad";
+        }
+      }).then(function () {
+        if (btn) { btn.disabled = false; btn.textContent = "Submit"; }
+      });
     });
   }
 
