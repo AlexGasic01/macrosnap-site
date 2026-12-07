@@ -1,0 +1,187 @@
+# Creator videos — manual view tracking
+
+Design for per-video tracking on the creator dashboard, where **view counts
+are entered by hand** by MacroSnap rather than pulled from a platform API.
+
+Nothing here is built yet. This is the agreed shape, written down so the
+site and the master dashboard build against the same model.
+
+Companion docs: `CREATOR-DASHBOARD.md` (the stats dashboard),
+`AGREEMENT-FOR-DASHBOARD.md` (the agreement system), `CREATOR-AGREEMENT.md`.
+
+---
+
+## 1. Why manual
+
+The three platforms differ sharply:
+
+| Platform | Automated view counts |
+|---|---|
+| YouTube Shorts | Public. API key only, no creator consent needed. |
+| Instagram Reels | Needs a Business/Creator account + the creator authorising an app. |
+| TikTok | Needs Login Kit, app review, and the creator granting `video.list`. Only ever returns the authorising user's own videos — a public URL cannot be read. |
+
+Scraping is out: it breaches all three platforms' terms and the number is
+the basis for paying real money, so it has to be defensible under the
+dispute process in clause 4.5.
+
+So: **MacroSnap looks the number up and records it.** Automation can be
+added per-platform later without changing the schema — an automated capture
+just writes the same columns with a different `views_source`.
+
+---
+
+## 2. Who does what
+
+| | |
+|---|---|
+| **Master dashboard** | Where MacroSnap enters view counts and accepts/rejects. The admin surface lives here, not on macrosnap.shop. |
+| **macrosnap.shop `/creator`** | **Read-only.** Shows the creator what was recorded. Never writes. |
+| **Supabase** | The shared table below. Service-role only, as everything else is. |
+
+This split matters: `AGREEMENT-FOR-DASHBOARD.md` §6 already says the admin
+view needs its own endpoint and its own auth, and must never reuse a
+creator-scoped one. A creator-facing endpoint that can write view counts is
+one bug away from a creator writing their own.
+
+---
+
+## 3. The table
+
+```sql
+create table if not exists public.creator_videos (
+  id                uuid primary key default gen_random_uuid(),
+
+  -- who. `code` joins to referral.code; see §6 on the join problem.
+  code              text not null,
+
+  -- the video
+  platform          text not null,          -- 'tiktok' | 'reels' | 'shorts'
+  video_url         text not null,
+  posted_at         timestamptz not null,   -- creator submits within 24h (clause 3.4)
+  counts_for_quota  boolean not null default true,  -- clause 3.9: one platform only
+
+  -- the contractual clock, computed when the row is created from the
+  -- creator's own terms. Stored, not derived, so changing a creator's
+  -- terms later cannot silently move a deadline that already passed.
+  window_closes_at  timestamptz not null,   -- posted_at + terms.viewWindow
+  review_ends_at    timestamptz not null,   -- window_closes_at + terms.reviewDays
+
+  -- the number, entered by hand
+  views             integer,                -- NULL = not recorded yet. NOT zero.
+  views_source      text,                   -- 'manual' now; 'youtube_api' etc. later
+  views_recorded_at timestamptz,
+  views_recorded_by text,
+
+  -- the decision (clause 4.2)
+  status            text not null default 'pending',
+                    -- pending | in_review | accepted | rejected
+  reject_reason     text,                   -- required when rejected
+  decided_at        timestamptz,
+
+  earnings_usd      numeric(10,2),          -- frozen at decision time
+
+  created_at        timestamptz not null default now()
+);
+
+alter table public.creator_videos enable row level security;
+revoke all on public.creator_videos from anon, authenticated;
+
+create index on public.creator_videos (code, posted_at desc);
+create index on public.creator_videos (status, review_ends_at);
+```
+
+Same access model as `referral` and `creator_agreements`: RLS on, **no
+policies**, no grants. Only the service role reads or writes it.
+
+---
+
+## 4. Two traps worth naming
+
+**`views` NULL is not `views` 0.** A video whose count has not been looked
+up yet must not render as "0 views" — the creator will read that as "nobody
+watched it". Test for absence before coercing:
+
+```js
+const recorded = row.views !== null && row.views !== undefined;
+```
+
+This exact mistake (`Number(null) === 0`) already shipped once in this
+project, on commission rates, and paid 0% instead of falling back. Don't
+repeat it.
+
+**`numeric` comes back from PostgREST as a string.** `earnings_usd` will
+arrive as `"12.48"`, not `12.48`.
+
+---
+
+## 5. Deemed acceptance is an operational obligation
+
+Clause 4.2, as it now stands:
+
+> If Company does not give that notice by the end of the Review Period, the
+> video is treated as accepted.
+
+So an unactioned video **accepts itself and earns**. With `viewWindow: 1`
+and `reviewDays: 2`, that is three days from posting.
+
+The master dashboard therefore needs a work queue, not just a table:
+
+| Queue | Condition |
+|---|---|
+| Needs a view count | `window_closes_at <= now()` and `views is null` |
+| Needs a decision | `views is not null` and `status = 'in_review'` |
+| **Overdue — already accepted** | `review_ends_at < now()` and `status in ('pending','in_review')` |
+
+The third row is the one that costs money. Treat it as an alert, and when
+reconciling, remember those videos are contractually accepted whatever the
+table says — the honest fix is to set them `accepted`, not to decide late.
+
+A nightly job that flips overdue rows to `accepted` would keep the data
+honest to the contract. Worth building alongside.
+
+---
+
+## 6. The join problem, now unavoidable
+
+Earnings are `views / 1000 × terms.ratePer1k`, and `ratePer1k` lives in
+`creator_agreements.terms`. But `creator_agreements` has **no foreign key to
+`referral.code`** — the names are stored separately in each and the legal
+name rarely matches the handle.
+
+`AGREEMENT-FOR-DASHBOARD.md` §5 listed this as a future problem. Per-video
+earnings make it a present one. The fix is the one named there:
+
+```sql
+alter table public.creator_agreements add column referral_code text;
+create unique index on public.creator_agreements (referral_code)
+  where referral_code is not null;
+```
+
+Set it when adding a creator. Then `creator_videos.code` →
+`creator_agreements.referral_code` → `terms` is a clean path to the rate.
+
+---
+
+## 7. What the creator sees
+
+The rail mocked up at the link below: portrait phone frames, newest on the
+left, an info card centred in each showing views, earnings and status.
+
+- `views is null` → "Counting views" / "Awaiting review", never a number.
+- `status = 'rejected'` → show `reject_reason`. Clause 4.2 requires the
+  reason to be given, so withholding it in the UI puts you in breach.
+- Never expose another creator's rows, `views_recorded_by`, or anything
+  from `private.referral_signups`.
+
+Upload: clause 3.4 requires the creator to submit **the link** within 24
+hours of posting, so link submission — not file upload — is the contractual
+flow and much the cheaper build. File upload can come later if wanted.
+
+---
+
+## 8. Not decided
+
+- Whether MacroSnap or the creator picks the platform under clause 3.9.
+- Whether rejected videos show their view count or hide it.
+- Whether earnings are shown while a video is still in review.
