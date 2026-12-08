@@ -382,9 +382,32 @@
     }
   }
 
+  // Paint first, then try to fill in a missing count.
+  //
+  // The free Vercel plan runs the capture cron once a day, so a count can
+  // lag. "refresh" fetches at most one video whose window has closed and
+  // whose count is still missing — and capturing it removes it from that
+  // set, so a dashboard with nothing outstanding makes no outbound call.
+  // It runs AFTER the list so the rail never waits on it.
+  function sweepVideos(token) {
+    return videosCall({ token: token, action: "refresh" })
+      .then(function (data) { renderVideos(data.videos || []); })
+      ["catch"](function () { /* the painted list stands */ });
+  }
+
   function loadVideos(token) {
     return videosCall({ token: token, action: "list" })
-      .then(function (data) { renderVideos(data.videos || []); })
+      .then(function (data) {
+        var list = data.videos || [];
+        renderVideos(list);
+
+        var outstanding = list.some(function (v) {
+          return (v.views === null || v.views === undefined) &&
+                 v.window_closes_at &&
+                 Date.now() >= new Date(v.window_closes_at).getTime();
+        });
+        if (outstanding) sweepVideos(token);
+      })
       ["catch"](function () {
         if (vidNote) {
           vidNote.textContent = "Couldn't load your videos just now. Reload to try again.";

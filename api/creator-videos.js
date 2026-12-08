@@ -208,6 +208,66 @@ module.exports = async (req, res) => {
       return;
     }
 
+    /* ── refresh ────────────────────────────────────────
+       Captures AT MOST ONE due video for this creator, then falls through
+       to the list. On the Vercel free plan cron runs once a day, so this
+       is what keeps a count timely.
+
+       It is bounded in a way that "fetch everything on open" is not: a row
+       qualifies only while its window has closed and `views` is still
+       null, and capturing it clears that. The work therefore shrinks to
+       nothing — reloading a dashboard whose videos are all counted makes
+       no outbound call at all. */
+
+    if (body.action === "refresh" && process.env.MONID_API_KEY) {
+      const due = await sb(
+        "creator_videos?select=id,platform,video_url,capture_attempts" +
+        "&code=eq." + encodeURIComponent(code) +
+        "&views=is.null" +
+        "&window_closes_at=lte." + encodeURIComponent(new Date().toISOString()) +
+        "&capture_attempts=lt.4&order=review_ends_at.asc&limit=1"
+      );
+      const row = due && due[0];
+      if (row) {
+        const monid = require("./_lib/monid.js");
+        const got = await monid.capture(row.platform, row.video_url, { timeoutMs: 12000 });
+        const attempts = (row.capture_attempts || 0) + 1;
+        const now = new Date().toISOString();
+
+        if (got.ok) {
+          await sb("creator_videos?id=eq." + encodeURIComponent(row.id), {
+            method: "PATCH",
+            headers: {
+              apikey: SERVICE_KEY, Authorization: "Bearer " + SERVICE_KEY,
+              "Content-Type": "application/json", Prefer: "return=minimal"
+            },
+            body: JSON.stringify({
+              views: got.views, views_source: "monid", views_recorded_at: now,
+              platform_posted_at: got.postedAt, thumbnail_url: got.thumbnailUrl,
+              capture_attempts: attempts, capture_last_at: now, capture_error: null
+            })
+          });
+        } else if (got.reason !== "rate_limited") {
+          // Rate limiting is not this row's fault, so it does not spend an
+          // attempt. Everything else does; a settled failure parks it.
+          const dead = got.reason === "not_found" || got.reason === "unsupported" ||
+                       got.reason === "bad_url";
+          await sb("creator_videos?id=eq." + encodeURIComponent(row.id), {
+            method: "PATCH",
+            headers: {
+              apikey: SERVICE_KEY, Authorization: "Bearer " + SERVICE_KEY,
+              "Content-Type": "application/json", Prefer: "return=minimal"
+            },
+            body: JSON.stringify({
+              capture_attempts: dead ? 4 : attempts,
+              capture_last_at: now,
+              capture_error: got.reason + (got.detail ? ": " + got.detail : "")
+            })
+          });
+        }
+      }
+    }
+
     /* ── list (the default) ─────────────────────────────── */
 
     const rows = await sb(

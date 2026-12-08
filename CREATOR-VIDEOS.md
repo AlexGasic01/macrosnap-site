@@ -252,8 +252,22 @@ videos would spend the hourly allowance for everyone in two refreshes.
 Env: `MONID_API_KEY`, `CRON_SECRET`, plus the Supabase pair. Tunable:
 `CAPTURE_BATCH` (5), `CAPTURE_BUDGET_MS` (40000), `CAPTURE_MAX_ATTEMPTS` (4).
 
-**Vercel Hobby allows one cron per day**; `vercel.json` asks for every 15
-minutes, which needs Pro. On Hobby a video can sit a day past window close.
+**Vercel Hobby allows one cron per day**, so `vercel.json` asks for 03:17
+daily and the dashboard does the rest.
+
+### The dashboard sweep
+
+A daily cron can leave a count a day late, so `/api/creator-videos` takes
+`action: "refresh"`: it captures **at most one** video of that creator's
+whose window has closed and whose count is still missing, then returns the
+list as usual.
+
+This is bounded in a way that fetching everything on open is not. A row
+qualifies only while uncounted, and capturing it removes it from that set,
+so the work shrinks to nothing: a dashboard with nothing outstanding makes
+no outbound call at all. The page also checks before asking — it only
+sweeps when a painted card is actually due — and the sweep runs after the
+list, so the rail never waits on it.
 
 
 ## 10. Not decided

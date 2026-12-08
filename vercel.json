@@ -2,7 +2,7 @@
   "crons": [
     {
       "path": "/api/capture-views",
-      "schedule": "7,22,37,52 * * * *"
+      "schedule": "17 3 * * *"
     }
   ],
   "functions": {
