@@ -316,6 +316,13 @@
     return typeof ratePer1k === "number" && isFinite(ratePer1k) && ratePer1k > 0;
   }
 
+  function onDate(iso) {
+    if (!iso) return "";
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return "";
+    return d.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+  }
+
   function capitalise(t) {
     return typeof t === "string" && t ? t.charAt(0).toUpperCase() + t.slice(1) : t;
   }
@@ -333,7 +340,7 @@
     return e;
   }
 
-  function videoCard(v) {
+  function videoCard(v, number) {
     var st = statusOf(v);
 
     var wrap   = el("div", "vid");
@@ -353,6 +360,11 @@
       bg.addEventListener("error", function () { bg.remove(); });
       screen.appendChild(bg);
     }
+
+    // Counted from the oldest, so a creator's first video is Vid 1 and
+    // the number never changes as they post more. The rail runs newest
+    // first, so these descend left to right.
+    if (number) screen.appendChild(el("span", "vid-num", "Vid " + number));
 
     var plat = el("span", "vid-chip", PLATFORM_LABEL[v.platform] || v.platform);
     screen.appendChild(plat);
@@ -408,7 +420,12 @@
     // Capitalised here but not in when() itself: the same helper writes
     // "last used yesterday" mid-sentence above, where a capital would be
     // wrong. On a card the date stands alone, so it reads as a label.
-    foot.appendChild(el("span", "vid-date", capitalise(when(v.posted_at))));
+    var rel = capitalise(when(v.posted_at));
+    var exact = onDate(v.posted_at);
+    foot.appendChild(el("span", "vid-date", rel));
+    // Past a month when() already returns a date, so printing it twice
+    // would just repeat itself.
+    if (exact && exact !== rel) foot.appendChild(el("span", "vid-date-exact tiny", exact));
 
     // Only ever link out to a vetted https URL, whatever the row holds.
     var safe = typeof v.video_url === "string" && /^https:\/\//i.test(v.video_url);
@@ -437,7 +454,9 @@
     }
     if (vidEmpty) vidEmpty.hidden = true;
 
-    list.forEach(function (v) { vidRail.appendChild(videoCard(v)); });
+    // The list arrives newest first, so the oldest is number 1.
+    var total = list.length;
+    list.forEach(function (v, i) { vidRail.appendChild(videoCard(v, total - i)); });
 
 
   }
