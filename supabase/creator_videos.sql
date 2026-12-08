@@ -31,10 +31,23 @@ create table if not exists public.creator_videos (
   window_closes_at  timestamptz not null,   -- posted_at + view_window_days
   review_ends_at    timestamptz not null,   -- window_closes_at + review_days
 
-  -- The number, entered by hand. NULL means NOT LOOKED UP YET, never zero.
+  -- The number. NULL means NOT LOOKED UP YET, never zero.
   views             integer,
-  views_source      text,                   -- 'manual' | 'youtube_api' | ...
+  views_source      text,                   -- 'manual' | 'monid'
   views_recorded_at timestamptz,
+
+  -- Automatic capture (api/capture-views.js). Attempts are counted so a
+  -- permanently broken row stops being retried instead of burning the
+  -- shared free-tier allowance every tick, forever.
+  capture_attempts  integer not null default 0,
+  capture_last_at   timestamptz,
+  capture_error     text,
+
+  -- What the PLATFORM says, as opposed to what the creator typed. A wide
+  -- gap between this and posted_at means the submission misstated when it
+  -- went up, which is what clause 3.4 is about.
+  platform_posted_at timestamptz,
+  thumbnail_url      text,
 
   -- The decision (clause 4.2)
   status            text not null default 'pending',   -- pending|accepted|rejected
@@ -64,6 +77,11 @@ create index if not exists creator_videos_code_idx
 -- Drives the work queues in §4 below.
 create index if not exists creator_videos_queue_idx
   on public.creator_videos (status, review_ends_at);
+
+-- Drives the capture job's "what is due" query.
+create index if not exists creator_videos_due_idx
+  on public.creator_videos (window_closes_at, review_ends_at)
+  where views is null;
 
 -- The same video must never be submitted twice: it would be paid twice.
 create unique index if not exists creator_videos_url_idx

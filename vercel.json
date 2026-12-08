@@ -1,0 +1,11 @@
+{
+  "crons": [
+    {
+      "path": "/api/capture-views",
+      "schedule": "7,22,37,52 * * * *"
+    }
+  ],
+  "functions": {
+    "api/capture-views.js": { "maxDuration": 60 }
+  }
+}
