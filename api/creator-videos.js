@@ -26,11 +26,12 @@ const PLATFORMS = ["tiktok", "reels", "shorts"];
 const FIELDS = [
   "id", "video_url", "platform", "posted_at", "submitted_at",
   "window_closes_at", "review_ends_at", "counts_for_quota",
-  "view_window_days", "review_days",
+  "view_window_days", "review_days", "video_file_key",
   "views", "status", "reject_reason", "earnings_usd", "decided_at"
 ].join(",");
 
 const MAX_PER_CREATOR = 500;          // a sane ceiling on one list response
+const MAX_FILE_BYTES = parseInt(process.env.R2_MAX_FILE_BYTES, 10) || 200 * 1024 * 1024;
 const SUBMIT_GRACE_MIN = 5;           // clock skew allowance on postedAt
 
 async function sb(path, init) {
@@ -158,6 +159,58 @@ module.exports = async (req, res) => {
     }
     const code = link.code;
 
+    /* ── upload-url ─────────────────────────────────────
+       Hands back a presigned PUT so the browser can send the file
+       STRAIGHT to R2. It has to go direct: a Vercel function body caps
+       out around 4.5 MB and a video is bigger than that.
+
+       The URL is bound to one key, one content type and one exact byte
+       count, so it cannot be reused to upload something else or
+       something larger. It is only issued after the token check above,
+       and the key is namespaced by the creator's own code. */
+
+    if (body.action === "upload-url") {
+      const cfg = {
+        accountId: process.env.R2_ACCOUNT_ID,
+        bucket: process.env.R2_BUCKET,
+        accessKeyId: process.env.R2_ACCESS_KEY_ID,
+        secretAccessKey: process.env.R2_SECRET_ACCESS_KEY
+      };
+      const absent = Object.keys(cfg).filter(function (k) { return !cfg[k]; });
+      if (absent.length) {
+        res.status(503).json({ error: "uploads_unavailable" });
+        return;
+      }
+
+      const size = parseInt(body.size, 10);
+      if (!isFinite(size) || size <= 0) { res.status(422).json({ error: "bad_size" }); return; }
+      if (size > MAX_FILE_BYTES) {
+        res.status(422).json({ error: "file_too_large", max_bytes: MAX_FILE_BYTES });
+        return;
+      }
+      const type = String(body.contentType || "");
+      if (!/^video\/[a-z0-9.+-]{1,40}$/i.test(type)) {
+        res.status(422).json({ error: "bad_content_type" });
+        return;
+      }
+
+      const r2 = require("./_lib/r2.js");
+      const key = r2.objectKey(code, body.filename);
+      let signed;
+      try {
+        signed = r2.presignPut({
+          accountId: cfg.accountId, bucket: cfg.bucket, key: key,
+          accessKeyId: cfg.accessKeyId, secretAccessKey: cfg.secretAccessKey,
+          contentType: type, contentLength: size, expiresIn: 900
+        });
+      } catch (e) {
+        res.status(500).json({ error: "not_configured" });
+        return;
+      }
+      res.status(200).json({ url: signed.url, headers: signed.headers, key: key });
+      return;
+    }
+
     /* ── submit ─────────────────────────────────────────── */
 
     if (body.action === "submit") {
@@ -172,6 +225,23 @@ module.exports = async (req, res) => {
 
       const p = checkPostedAt(body.postedAt);
       if (p.error) { res.status(422).json({ error: p.error }); return; }
+
+      // The file is optional. A key is only accepted in the shape this
+      // server issues, so a creator cannot point a row at someone else's
+      // object by sending an arbitrary string.
+      let fileKey = null, fileBytes = null, fileType = null;
+      if (body.fileKey) {
+        const okKey = new RegExp("^videos/" + code.replace(/[^A-Za-z0-9_-]/g, "") +
+                                 "/\\d{4}-\\d{2}-\\d{2}-[a-f0-9]{24}\\.[a-z0-9]{1,5}$");
+        if (!okKey.test(String(body.fileKey))) {
+          res.status(422).json({ error: "bad_file_key" });
+          return;
+        }
+        fileKey = String(body.fileKey);
+        fileBytes = parseInt(body.fileBytes, 10) || null;
+        fileType = typeof body.fileType === "string" && /^video\//i.test(body.fileType)
+          ? body.fileType.slice(0, 60) : null;
+      }
 
       const terms = await termsFor(code);
       const closes = new Date(p.postedAt.getTime() + terms.viewWindow * 86400000);
@@ -188,7 +258,7 @@ module.exports = async (req, res) => {
             "Content-Type": "application/json",
             Prefer: "return=representation"
           },
-          body: JSON.stringify({
+          body: JSON.stringify(Object.assign({
             code:             code,
             video_url:        u.url,
             platform:         platform,
@@ -197,7 +267,14 @@ module.exports = async (req, res) => {
             review_days:      terms.reviewDays,
             window_closes_at: closes.toISOString(),
             review_ends_at:   ends.toISOString()
-          })
+          }, fileKey ? {
+            // Only sent when there IS a file, so a link-only submission
+            // keeps working on a database where the file columns have
+            // not been added yet.
+            video_file_key:   fileKey,
+            video_file_bytes: fileBytes,
+            video_file_type:  fileType
+          } : null))
         });
         row = made && made[0];
       } catch (e) {
@@ -313,6 +390,7 @@ function shape(r) {
     counts_for_quota: r.counts_for_quota,
     view_window_days: r.view_window_days,
     review_days:      r.review_days,
+    has_file:         !!r.video_file_key,
     views:            r.views === null || r.views === undefined ? null : Number(r.views),
     status:           r.status,
     reject_reason:    r.reject_reason || null,

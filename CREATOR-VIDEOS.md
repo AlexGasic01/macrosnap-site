@@ -215,13 +215,37 @@ The window and review lengths come from the creator's own `terms` when
 `lib/agreement-engine.js` — which the endpoint `require`s, so there is one
 source of truth for those numbers.
 
-### File upload: deliberately not built
+### File upload: Cloudflare R2
 
-The mockup showed it as optional. Doing it for real needs a Supabase
-Storage bucket, signed upload URLs (Vercel caps a function body at ~4.5 MB,
-so a video cannot go through the function), content-type and size limits,
-and a cleanup path. It is a day's work and an infrastructure decision, and
-clause 3.4 asks for the link, not the file. Left out rather than faked.
+The link is what clause 3.4 asks for. The file is optional, and exists so
+that a video the creator later deletes can still be reposted under the
+licence in clause 6.2.
+
+R2 over Supabase Storage: 10 GB free against 1 GB, and no egress charge
+against a 5 GB monthly cap. Video is what burns a free tier, so the egress
+line is the one that matters.
+
+`api/_lib/r2.js` signs the upload. It is AWS Signature V4 by hand with
+`node:crypto`, so the repo stays on Vercel's zero-config path with no
+`package.json`. The browser PUTs **straight to R2**: a Vercel function body
+caps out around 4.5 MB, so a video cannot pass through the server.
+
+Three things the signature binds, so a URL cannot be reused for something
+else: the key, the content type, and the **exact** byte count.
+
+Env: `R2_ACCOUNT_ID`, `R2_BUCKET`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`,
+optionally `R2_MAX_FILE_BYTES` (200 MB). With any of them missing, the
+upload endpoint answers `503 uploads_unavailable` and link-only submission
+carries on working.
+
+The key is `videos/<code>/<date>-<random>.<ext>`. The creator's own filename
+never reaches it, and a submitted key is checked against that exact shape
+for that creator's code, so nobody can point their row at another
+creator's object.
+
+**Verified against the official AWS SDK**, not against a doc example:
+`@smithy/signature-v4` and this module produce identical signatures for a
+basic PUT, a large file, a key with spaces and brackets, and a GET.
 
 
 ## 9. Automatic capture (free tier only)

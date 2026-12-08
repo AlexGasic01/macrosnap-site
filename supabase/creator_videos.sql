@@ -49,6 +49,13 @@ create table if not exists public.creator_videos (
   platform_posted_at timestamptz,
   thumbnail_url      text,
 
+  -- The optional copy of the file, in Cloudflare R2. The link is what the
+  -- agreement asks for (clause 3.4); the file is so a video the creator
+  -- later deletes can still be reposted under the licence in clause 6.2.
+  video_file_key     text,
+  video_file_bytes   bigint,
+  video_file_type    text,
+
   -- The decision (clause 4.2)
   status            text not null default 'pending',   -- pending|accepted|rejected
   reject_reason     text,
@@ -67,6 +74,19 @@ create table if not exists public.creator_videos (
   constraint creator_videos_reject_reason_ck
     check (status <> 'rejected' or coalesce(btrim(reject_reason), '') <> '')
 );
+
+-- ── Already created this table? ───────────────────────────
+-- The file columns were added later. `create table if not exists` will
+-- NOT alter an existing table, so run this once:
+--
+--   alter table public.creator_videos
+--     add column if not exists video_file_key   text,
+--     add column if not exists video_file_bytes bigint,
+--     add column if not exists video_file_type  text;
+--
+-- Symptom if you skip it: submitting a video with a file attached fails
+-- with a PostgREST error naming video_file_key.
+
 
 alter table public.creator_videos enable row level security;
 revoke all on public.creator_videos from anon, authenticated;

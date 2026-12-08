@@ -123,38 +123,81 @@
             <p class="tiny sub">Paste the link within 24 hours of posting. Newest on the left.</p>
           </div>
 
-          <form class="vid-form" id="crVidForm" novalidate>
-            <label class="vid-f-url">
-              <span class="tiny sub">Video link</span>
-              <input id="crVidUrl" name="url" type="url" inputmode="url"
-                     autocomplete="off" autocapitalize="off" spellcheck="false"
-                     placeholder="https://..." required />
-            </label>
-            <label class="vid-f-plat">
-              <span class="tiny sub">Platform</span>
-              <select id="crVidPlatform" name="platform">
-                <option value="tiktok">TikTok</option>
-                <option value="reels">Instagram Reels</option>
-                <option value="shorts">YouTube Shorts</option>
-              </select>
-            </label>
-            <label class="vid-f-when">
-              <span class="tiny sub">Posted at</span>
-              <input id="crVidPostedAt" name="postedAt" type="datetime-local" required />
-            </label>
-            <button class="btn btn-cta vid-f-go" id="crVidSubmit" type="submit">Submit</button>
-          </form>
-
           <p class="vid-note tiny" id="crVidNote" role="status" aria-live="polite"></p>
 
           <div class="vid-axis" aria-hidden="true">
             <span class="tiny sub">Newest</span><span class="vid-axis-line"></span><span class="tiny sub">Oldest</span>
           </div>
 
-          <div class="vid-rail" id="crVidRail"></div>
+          <!-- The rail. Its first child is the submit slot, sitting where
+               the next video will go: one at a time is then a property of
+               the layout rather than a warning to read. -->
+          <div class="vid-rail" id="crVidRail">
+            <div class="vid vid-next" id="crVidNext">
+              <div class="vid-slot" id="crVidSlot">
+
+                <button class="vid-slot-open" id="crVidOpen" type="button">
+                  <span class="vid-slot-plus">
+                    <svg viewBox="0 0 24 24" width="25" height="25" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1"/><path d="M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/></svg>
+                  </span>
+                  <span class="vid-slot-title">Submit a link</span>
+                  <span class="tiny sub">Paste the link to<br>your posted video</span>
+                </button>
+
+                <form class="vid-slot-form" id="crVidForm" hidden novalidate>
+                  <span class="vid-slot-heading">New video</span>
+
+                  <label>
+                    <span class="tiny sub">Video link</span>
+                    <input id="crVidUrl" name="url" type="url" inputmode="url"
+                           autocomplete="off" autocapitalize="off" spellcheck="false"
+                           placeholder="https://..." required />
+                  </label>
+
+                  <label>
+                    <span class="tiny sub">Platform</span>
+                    <select id="crVidPlatform" name="platform">
+                      <option value="tiktok">TikTok</option>
+                      <option value="reels">Instagram Reels</option>
+                      <option value="shorts">YouTube Shorts</option>
+                    </select>
+                  </label>
+
+                  <label>
+                    <span class="tiny sub">Posted at</span>
+                    <input id="crVidPostedAt" name="postedAt" type="datetime-local" required />
+                  </label>
+
+                  <div class="vid-slot-file" id="crVidFileRow">
+                    <label>
+                      <span class="tiny sub">Video file <span class="vid-opt">(optional)</span></span>
+                      <span class="vid-file-drop" id="crVidFileLabel">
+                        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+                        <span id="crVidFileName">Attach a video file</span>
+                      </span>
+                      <input id="crVidFile" name="file" type="file" accept="video/*" class="visually-hidden" />
+                    </label>
+                  </div>
+
+                  <span class="vid-slot-grow"></span>
+                  <button class="btn btn-cta btn-block" id="crVidSubmit" type="submit">Submit video</button>
+                  <button class="vid-slot-cancel" id="crVidCancel" type="button">Cancel</button>
+                </form>
+
+                <div class="vid-slot-busy" id="crVidBusy" hidden>
+                  <span class="vid-slot-busy-label" id="crVidBusyLabel">Submitting</span>
+                  <span class="vid-bar"><span class="vid-bar-fill" id="crVidBar"></span></span>
+                  <span class="vid-slot-pct" id="crVidPct">0%</span>
+                  <span class="tiny sub">One video at a time.<br>The next slot opens after this</span>
+                </div>
+
+              </div>
+              <span class="vid-slot-cap tiny sub">Next slot</span>
+            </div>
+          </div>
 
           <p class="tiny sub vid-empty" id="crVidEmpty" hidden>
-            Nothing submitted yet. Post a video, then paste its link above.
+            Nothing submitted yet. Post a video, then paste its link in the slot.
           </p>
 
           <p class="tiny sub vid-foot">

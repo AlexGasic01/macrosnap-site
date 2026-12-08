@@ -405,7 +405,10 @@
 
   function renderVideos(list) {
     if (!vidRail) return;
-    vidRail.textContent = "";
+    // Clear the CARDS only: the first child of the rail is the submit
+    // slot, which lives in the markup and must survive a redraw.
+    var old = vidRail.querySelectorAll(".vid:not(.vid-next)");
+    for (var i = 0; i < old.length; i++) old[i].remove();
 
     if (!list.length) {
       if (vidEmpty) vidEmpty.hidden = false;
@@ -467,7 +470,12 @@
     posted_in_future: "That time is in the future. Check it.",
     too_late:         "Links must be submitted within 24 hours of posting (clause 3.4). Message us and we'll sort it out.",
     already_submitted:"You've already submitted that link.",
-    not_found:        "Your dashboard link isn't valid any more. Ask us for a fresh one."
+    not_found:        "Your dashboard link isn't valid any more. Ask us for a fresh one.",
+    file_too_large:   "That file is too big. Submit the link on its own, or send us the file another way.",
+    bad_content_type: "That doesn't look like a video file.",
+    bad_size:         "Couldn't read that file's size. Try choosing it again.",
+    bad_file_key:     "Something went wrong attaching that file. Try again without it.",
+    uploads_unavailable: "File uploads aren't switched on yet. Submit the link on its own."
   };
 
   // datetime-local wants a local-time string with no zone, so the usual
@@ -479,8 +487,87 @@
     return d.toISOString().slice(0, 16);
   }
 
+  /* ── The submit slot ──────────────────────────────────── */
+
+  var slot        = document.getElementById("crVidSlot");
+  var slotWrap    = document.getElementById("crVidNext");
+  var openBtn     = document.getElementById("crVidOpen");
+  var cancelBtn   = document.getElementById("crVidCancel");
+  var busyBox     = document.getElementById("crVidBusy");
+  var fileInput   = document.getElementById("crVidFile");
+  var fileName    = document.getElementById("crVidFileName");
+  var postedAtInput = document.getElementById("crVidPostedAt");
+
+  function slotMode(mode) {
+    if (!slot) return;
+    if (openBtn) openBtn.hidden = mode !== "idle";
+    if (vidForm) vidForm.hidden = mode !== "form";
+    if (busyBox) busyBox.hidden = mode !== "busy";
+    slot.classList.toggle("is-open", mode === "form");
+    slot.classList.toggle("is-busy", mode === "busy");
+    if (slotWrap) slotWrap.classList.toggle("is-open", mode === "form");
+  }
+
+  function setProgress(pct, label) {
+    var bar = document.getElementById("crVidBar");
+    var txt = document.getElementById("crVidPct");
+    var lab = document.getElementById("crVidBusyLabel");
+    if (bar) bar.style.width = pct + "%";
+    if (txt) txt.textContent = pct + "%";
+    if (lab && label) lab.textContent = label;
+  }
+
+  function resetSlot() {
+    if (vidForm) vidForm.reset();
+    if (fileName) fileName.textContent = "Attach a video file";
+    if (postedAtInput) postedAtInput.value = localNow();
+    setProgress(0, "Submitting");
+    slotMode("idle");
+  }
+
+  if (openBtn) {
+    openBtn.addEventListener("click", function () {
+      if (postedAtInput && !postedAtInput.value) postedAtInput.value = localNow();
+      slotMode("form");
+      var url = document.getElementById("crVidUrl");
+      if (url) url.focus();
+    });
+  }
+  if (cancelBtn) cancelBtn.addEventListener("click", resetSlot);
+
+  if (fileInput && fileName) {
+    fileInput.addEventListener("change", function () {
+      var f = fileInput.files && fileInput.files[0];
+      fileName.textContent = f ? f.name : "Attach a video file";
+    });
+  }
+
+  /* The file goes STRAIGHT to R2, never through our server: a Vercel
+     function body caps out around 4.5 MB. XHR rather than fetch, because
+     only XHR reports upload progress. */
+  function putToR2(url, headers, file, onProgress) {
+    return new Promise(function (resolve, reject) {
+      var xhr = new XMLHttpRequest();
+      xhr.open("PUT", url, true);
+      Object.keys(headers || {}).forEach(function (h) {
+        // Content-Length is set by the browser and cannot be assigned;
+        // it matches what was signed because it is the same file.
+        if (h.toLowerCase() === "content-length") return;
+        xhr.setRequestHeader(h, headers[h]);
+      });
+      xhr.upload.onprogress = function (e) {
+        if (e.lengthComputable) onProgress(Math.round((e.loaded / e.total) * 90));
+      };
+      xhr.onload = function () {
+        if (xhr.status >= 200 && xhr.status < 300) resolve();
+        else reject(new Error("upload_failed"));
+      };
+      xhr.onerror = function () { reject(new Error("upload_failed")); };
+      xhr.send(file);
+    });
+  }
+
   if (vidForm) {
-    var postedAtInput = document.getElementById("crVidPostedAt");
     if (postedAtInput && !postedAtInput.value) postedAtInput.value = localNow();
 
     vidForm.addEventListener("submit", function (ev) {
@@ -489,37 +576,56 @@
 
       var urlInput = document.getElementById("crVidUrl");
       var platform = document.getElementById("crVidPlatform");
-      var btn      = document.getElementById("crVidSubmit");
+      var file = fileInput && fileInput.files && fileInput.files[0];
 
       var raw = (postedAtInput && postedAtInput.value) || "";
-      // The input gives local wall-clock time; make it an instant.
       var postedAt = raw ? new Date(raw).toISOString() : "";
 
-      if (btn) { btn.disabled = true; btn.textContent = "Submitting…"; }
       if (vidNote) { vidNote.textContent = ""; vidNote.className = "vid-note tiny"; }
+      slotMode("busy");
+      setProgress(file ? 1 : 30, file ? "Uploading file" : "Submitting link");
 
-      videosCall({
-        token: currentToken,
-        action: "submit",
-        url: urlInput ? urlInput.value : "",
-        platform: platform ? platform.value : "",
-        postedAt: postedAt
+      var got = Promise.resolve(null);
+      if (file) {
+        got = videosCall({
+          token: currentToken, action: "upload-url",
+          filename: file.name, contentType: file.type || "video/mp4", size: file.size
+        }).then(function (signed) {
+          return putToR2(signed.url, signed.headers, file, function (pct) {
+            setProgress(Math.max(1, pct), "Uploading file");
+          }).then(function () { return signed.key; });
+        });
+      }
+
+      got.then(function (fileKey) {
+        setProgress(95, "Submitting link");
+        return videosCall({
+          token: currentToken, action: "submit",
+          url: urlInput ? urlInput.value : "",
+          platform: platform ? platform.value : "",
+          postedAt: postedAt,
+          fileKey: fileKey || undefined,
+          fileBytes: file ? file.size : undefined,
+          fileType: file ? (file.type || "video/mp4") : undefined
+        });
       }).then(function () {
-        if (urlInput) urlInput.value = "";
-        if (postedAtInput) postedAtInput.value = localNow();
+        setProgress(100, "Done");
         if (vidNote) {
           vidNote.textContent = "Submitted. We'll record the views once the window closes.";
           vidNote.className = "vid-note tiny vid-note-ok";
         }
+        resetSlot();
         return loadVideos(currentToken);
       })["catch"](function (err) {
         if (vidNote) {
           vidNote.textContent = SUBMIT_ERRORS[err.code] ||
-            "Couldn't submit that just now. Try again in a minute.";
+            (err.message === "upload_failed"
+              ? "The file didn't upload. Try again, or submit the link without it."
+              : "Couldn't submit that just now. Try again in a minute.");
           vidNote.className = "vid-note tiny vid-note-bad";
         }
-      }).then(function () {
-        if (btn) { btn.disabled = false; btn.textContent = "Submit"; }
+        // Back to the form with what they typed, not to a blank slot.
+        slotMode("form");
       });
     });
   }

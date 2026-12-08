@@ -751,29 +751,6 @@ img.shot { width: 100%; height: 100%; object-fit: cover; object-position: top ce
 }
 .vids-head .sub { line-height: 1.5; }
 
-/* ── Submit form ── */
-.vid-form {
-  display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end;
-  margin: 18px 0 10px;
-}
-.vid-form label { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
-.vid-f-url  { flex: 999 1 260px; }
-.vid-f-plat { flex: 1 1 150px; }
-.vid-f-when { flex: 1 1 190px; }
-.vid-form input, .vid-form select {
-  width: 100%; min-width: 0; box-sizing: border-box;
-  background: var(--bg-alt); color: var(--text);
-  border: 1px solid var(--border-bright); border-radius: 10px;
-  padding: 11px 12px; font: inherit; font-size: 14px; min-height: 44px;
-}
-.vid-form input::placeholder { color: #7E7E7E; }
-.vid-form input:focus-visible, .vid-form select:focus-visible {
-  outline: 2px solid var(--accent-line); outline-offset: 2px;
-  border-color: var(--accent);
-}
-.vid-f-go { flex: 0 0 auto; min-height: 44px; }
-.vid-f-go[disabled] { opacity: 0.6; cursor: default; }
-
 .vid-note { min-height: 18px; line-height: 1.5; color: var(--body); }
 .vid-note-ok  { color: var(--accent); }
 .vid-note-bad { color: #F29C88; }
@@ -955,4 +932,107 @@ img.shot { width: 100%; height: 100%; object-fit: cover; object-position: top ce
 @media (max-width: 560px) {
   .tour-card { padding: 26px 22px 18px; }
   .tour-card h2 { font-size: 20px; }
+}
+
+/* ══════════════════════════════════════════════════════════
+   The submit slot
+
+   The form lives in the first frame of the rail, where the next video
+   will go. One at a time is then a property of the layout: there is no
+   second slot to open.
+   ══════════════════════════════════════════════════════════ */
+
+.vid-next { transition: width .2s var(--ease), flex-basis .2s var(--ease); }
+.vid-next.is-open { width: 262px; flex: 0 0 262px; }
+
+.vid-slot {
+  height: 396px; border-radius: 28px; box-sizing: border-box;
+  border: 2px dashed rgba(255, 255, 255, 0.22); background: var(--bg-alt);
+  transition: background .18s, border-color .18s;
+  display: flex; flex-direction: column;
+}
+.vid-slot:hover { border-color: var(--accent); background: #242424; }
+.vid-slot.is-open, .vid-slot.is-busy {
+  border-style: solid; border-color: var(--accent); background: var(--bg-alt);
+}
+/* Four fields and two buttons do not fit a phone's height, and a form
+   is not a phone: let it grow instead of clipping the submit button.
+   The cards beside it keep their own height; the rail aligns to the top. */
+.vid-slot.is-open { height: auto; min-height: 396px; }
+.vid-slot.is-open:hover { background: var(--bg-alt); }
+
+/* ── Idle ── */
+.vid-slot-open {
+  flex: 1 1 auto; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 12px;
+  background: none; border: none; cursor: pointer; font-family: inherit;
+  padding: 22px 16px; text-align: center; color: inherit;
+}
+.vid-slot-open:focus-visible { outline: 2px solid var(--accent-line); outline-offset: -6px; border-radius: 26px; }
+.vid-slot-plus {
+  width: 52px; height: 52px; border-radius: 50%; background: var(--accent);
+  color: #10301F; display: flex; align-items: center; justify-content: center;
+}
+.vid-slot-title { font-size: 15px; font-weight: 620; }
+.vid-slot-open .sub { line-height: 1.5; }
+
+/* ── Form ── */
+.vid-slot-form {
+  flex: 1 1 auto; display: flex; flex-direction: column; gap: 10px;
+  padding: 16px 15px; overflow-y: auto;
+}
+.vid-slot-heading { font-size: 13px; font-weight: 650; }
+.vid-slot-form label { display: flex; flex-direction: column; gap: 4px; }
+.vid-slot-form input[type="url"],
+.vid-slot-form input[type="datetime-local"],
+.vid-slot-form select {
+  width: 100%; min-width: 0; box-sizing: border-box; min-height: 40px;
+  background: #141414; color: var(--text);
+  border: 1px solid var(--border-bright); border-radius: 9px;
+  padding: 9px 10px; font: inherit; font-size: 12.5px;
+}
+.vid-slot-form input::placeholder { color: #7E7E7E; }
+.vid-slot-form input:focus-visible, .vid-slot-form select:focus-visible {
+  outline: 2px solid var(--accent-line); outline-offset: 1px; border-color: var(--accent);
+}
+.vid-slot-file { border-top: 1px solid var(--divider); padding-top: 10px; }
+.vid-opt { text-transform: none; letter-spacing: 0; }
+.vid-file-drop {
+  display: flex; align-items: center; gap: 7px; min-height: 44px;
+  border: 1px dashed rgba(255, 255, 255, 0.2); border-radius: 9px;
+  padding: 9px 10px; font-size: 12px; color: var(--body); cursor: pointer;
+  word-break: break-word; line-height: 1.4;
+}
+.vid-file-drop:hover { border-color: var(--accent); color: var(--text); }
+.vid-slot-file input:focus-visible + .vid-file-drop,
+.vid-slot-file label:focus-within .vid-file-drop {
+  outline: 2px solid var(--accent-line); outline-offset: 1px;
+}
+.vid-slot-grow { flex-grow: 1; min-height: 4px; }
+.vid-slot-cancel {
+  min-height: 40px; border: none; background: none; color: var(--body);
+  font-size: 12px; font-family: inherit; cursor: pointer;
+}
+.vid-slot-cancel:hover { color: var(--text); }
+
+/* ── Uploading ── */
+.vid-slot-busy {
+  flex: 1 1 auto; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 13px;
+  padding: 22px 18px; text-align: center;
+}
+.vid-slot-busy-label {
+  font-size: 12px; letter-spacing: 0.9px; text-transform: uppercase;
+  color: var(--accent); font-weight: 620;
+}
+.vid-bar { width: 100%; height: 7px; border-radius: 4px; background: var(--card); overflow: hidden; }
+.vid-bar-fill { display: block; height: 100%; width: 0; border-radius: 4px; background: var(--accent); transition: width .2s linear; }
+.vid-slot-pct { font-size: 21px; font-weight: 680; letter-spacing: -0.4px; }
+.vid-slot-busy .sub { line-height: 1.5; }
+
+.vid-slot-cap { text-align: center; display: block; line-height: 1.5; }
+
+@media (max-width: 560px) {
+  .vid-slot { height: 352px; }
+  .vid-next.is-open { width: 240px; flex: 0 0 240px; }
 }
