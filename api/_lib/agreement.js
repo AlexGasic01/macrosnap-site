@@ -38,16 +38,15 @@ async function sb(path, init) {
   return res.status === 204 ? null : res.json();
 }
 
-/* Digest comparison so neither content nor length leaks through timing —
- * timingSafeEqual throws on buffers of different lengths. */
+/* Digest comparison so neither content nor length leaks through timing, * timingSafeEqual throws on buffers of different lengths. */
 function sameSecret(a, b) {
   const ha = crypto.createHash("sha256").update(String(a), "utf8").digest();
   const hb = crypto.createHash("sha256").update(String(b), "utf8").digest();
   return crypto.timingSafeEqual(ha, hb);
 }
 
-/* Looks the row up by access code — Postgres text equality is already exact
- * and case-sensitive — then checks both names in constant time. Returns the
+/* Looks the row up by access code, Postgres text equality is already exact
+ * and case-sensitive, then checks both names in constant time. Returns the
  * row or null; a wrong code and a wrong name are indistinguishable to the
  * caller. */
 async function findCreator(firstName, lastName, accessCode) {

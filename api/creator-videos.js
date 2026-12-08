@@ -10,7 +10,7 @@
 
    What a creator can do here is deliberately narrow: submit a link, and
    read back what was recorded. Views, acceptance and rejection are
-   MacroSnap's to write, never the creator's — see CREATOR-VIDEOS.md §2.
+   MacroSnap's to write, never the creator's, see CREATOR-VIDEOS.md §2.
    ═══════════════════════════════════════════════════════════ */
 
 require("../lib/agreement-engine.js");   // defines globalThis.MS
@@ -52,7 +52,7 @@ async function sb(path, init) {
 }
 
 // PostgREST serialises numeric as a STRING. null is preserved rather than
-// becoming 0 — "not looked up yet" is not "nobody watched it".
+// becoming 0, "not looked up yet" is not "nobody watched it".
 function n(v) {
   return v === null || v === undefined ? null : Number(v);
 }
@@ -102,7 +102,7 @@ function checkUrl(raw) {
 }
 
 // Clause 3.4: the link is submitted within 24 hours of posting. Enforcing
-// it here rather than only in the contract keeps the window honest — a
+// it here rather than only in the contract keeps the window honest, a
 // later submission would otherwise extend the counting window.
 function checkPostedAt(raw) {
   const t = Date.parse(raw);
@@ -216,7 +216,7 @@ module.exports = async (req, res) => {
        It is bounded in a way that "fetch everything on open" is not: a row
        qualifies only while its window has closed and `views` is still
        null, and capturing it clears that. The work therefore shrinks to
-       nothing — reloading a dashboard whose videos are all counted makes
+       nothing, reloading a dashboard whose videos are all counted makes
        no outbound call at all. */
 
     if (body.action === "refresh" && process.env.MONID_API_KEY) {

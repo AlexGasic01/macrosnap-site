@@ -1,11 +1,10 @@
 /* Emails the signed agreement, after it is saved.
  *
- * The company only — the creator gets their copy from the download button on
+ * The company only, the creator gets their copy from the download button on
  * the page, not by email.
  *
  * Everything here is optional. A missing key, an unverified sender, a
- * provider outage or no configuration at all is reported back and ignored —
- * the signature is already in the database by the time this runs, and a mail
+ * provider outage or no configuration at all is reported back and ignored, * the signature is already in the database by the time this runs, and a mail
  * problem must never cost a creator their signing.
  *
  * Recipients live in AGREEMENT_EMAIL_TO rather than in the repo, which is
@@ -61,7 +60,7 @@ async function sendSignedAgreement(rec, meta) {
 
   return send({
     to: TO,
-    subject: `Signed Creator Agreement — ${name}`,
+    subject: `Signed Creator Agreement, ${name}`,
     text: [
       `${name} has signed their MacroSnap Creator Agreement.`,
       "",

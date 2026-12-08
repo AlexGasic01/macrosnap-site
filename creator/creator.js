@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════
-   MacroSnap — creator dashboard
+   MacroSnap, creator dashboard
 
    Talks to /api/creator-stats, never to Supabase. public.referral is
    readable only by the service role, which lives on the server and must
@@ -57,7 +57,7 @@
 
   /* ── The token ────────────────────────────────────────────
      From the fragment, which browsers never put in a Referer header or a
-     server log — so the secret survives being tapped through to the App
+     server log, so the secret survives being tapped through to the App
      Store. Both /creator/#t=<token> and /creator/#<token> work. */
 
   function tokenFromHash() {
@@ -99,11 +99,11 @@
   }
 
   function pct(v) {
-    return v === null || v === undefined ? "—" : Number(v).toFixed(1) + "%";
+    return v === null || v === undefined ? "N/A" : Number(v).toFixed(1) + "%";
   }
 
   function money(v) {
-    if (v === null || v === undefined) return "—";
+    if (v === null || v === undefined) return "N/A";
     return "$" + Number(v).toLocaleString(undefined, {
       minimumFractionDigits: 2, maximumFractionDigits: 2
     });
@@ -112,7 +112,7 @@
   // Trailing .0 reads like false precision on a rate set by hand: 20 shows
   // as "20%", 17.5 keeps its half.
   function rate(v) {
-    if (v === null || v === undefined) return "—";
+    if (v === null || v === undefined) return "N/A";
     return String(Math.round(Number(v) * 10) / 10) + "%";
   }
 
@@ -136,7 +136,7 @@
   function setPayoutLink(row) {
     if (!payoutBtn) return;
 
-    var subject = "Payout request — " + row.code;
+    var subject = "Payout request for " + row.code;
     var body = [
       "Hi,",
       "",
@@ -178,8 +178,8 @@
     setText("crLastInput", when(row.last_input_at));
     setText("crLastPurchase", when(row.last_purchase_at));
 
-    // A switched-off code still shows its history — the numbers it already
-    // earned are unaffected — but the creator needs to know it has stopped
+    // A switched-off code still shows its history, and the numbers it
+    // already earned are unaffected, but the creator needs to know it stopped
     // taking new signups, or they'll post it and wonder.
     var paused = document.getElementById("crPaused");
     if (paused) paused.hidden = row.active !== false;
@@ -216,7 +216,7 @@
       var message = "Use code " + currentCode + " at " + SHARE_URL;
       var done = function () { shareNote.textContent = "Copied."; };
       var nope = function () {
-        shareNote.textContent = "Couldn't copy — select it by hand: " + message;
+        shareNote.textContent = "Couldn't copy. Select it by hand: " + message;
       };
 
       if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -289,16 +289,17 @@
   function statusOf(v) {
     if (v.status === "accepted") return { label: "Accepted", tone: "ok" };
     if (v.status === "rejected") return { label: "Rejected", tone: "no" };
-    if (v.window_closes_at && Date.now() < new Date(v.window_closes_at).getTime()) {
-      return { label: "Counting views", tone: "wait" };
-    }
-    return { label: "In review", tone: "wait" };
+    // Counting and reviewing are one state to a creator: we are looking
+    // at it. Only the decision changes the label.
+    return { label: "In Review", tone: "wait" };
   }
 
   function noteFor(v, st) {
     if (v.status === "rejected") return v.reject_reason || "Does not meet clause 3.3";
     if (v.status === "accepted") return "Cleared to your balance";
-    if (st.label === "Counting views") return "Window closes " + until(v.window_closes_at);
+    // Nothing while the window is still open: a countdown there told the
+    // creator nothing they could act on.
+    if (v.window_closes_at && Date.now() < new Date(v.window_closes_at).getTime()) return "";
     return "Decision due " + until(v.review_ends_at);
   }
 
@@ -323,21 +324,28 @@
     card.appendChild(el("span", "vid-card-label", "Views"));
 
     // views === null means NOT LOOKED UP YET. It is never zero, and must
-    // never render as "0" — the creator would read that as "nobody watched".
+    // never render as "0", which the creator would read as "nobody watched".
     var counted = v.views !== null && v.views !== undefined;
     if (counted) {
       card.appendChild(el("span", "vid-card-n", Number(v.views).toLocaleString()));
     } else {
-      var dash = el("span", "vid-card-n vid-card-n-none", "—");
-      card.appendChild(dash);
+      // A turning ring, not a "0" and not a dash: the count has not been
+      // looked up yet, which is a different thing from a count of zero.
+      var wait = el("span", "vid-spin");
+      wait.setAttribute("role", "img");
+      wait.setAttribute("aria-label", "Views not counted yet");
+      card.appendChild(wait);
     }
 
-    var sub;
-    if (!counted)                     sub = "Not counted yet";
-    else if (v.status === "rejected") sub = "No earnings";
-    else if (v.status === "accepted") sub = money(v.earnings_usd) + " earned";
-    else                              sub = "Pending review";
-    card.appendChild(el("span", "vid-card-sub", sub));
+    // Nothing under the spinner: the ring already says "no number yet",
+    // and a caption repeating it only crowds the card.
+    var sub = "";
+    if (counted) {
+      if (v.status === "rejected")      sub = "No earnings";
+      else if (v.status === "accepted") sub = money(v.earnings_usd) + " earned";
+      else                              sub = "Pending review";
+    }
+    if (sub) card.appendChild(el("span", "vid-card-sub", sub));
 
     var pill = el("span", "vid-pill vid-pill-" + st.tone, st.label);
     card.appendChild(pill);
@@ -386,7 +394,7 @@
   //
   // The free Vercel plan runs the capture cron once a day, so a count can
   // lag. "refresh" fetches at most one video whose window has closed and
-  // whose count is still missing — and capturing it removes it from that
+  // whose count is still missing, and capturing it removes it from that
   // set, so a dashboard with nothing outstanding makes no outbound call.
   // It runs AFTER the list so the rail never waits on it.
   function sweepVideos(token) {
@@ -422,14 +430,14 @@
     url_too_long:     "That link is too long.",
     bad_platform:     "Pick the platform you posted on.",
     bad_posted_at:    "Tell us when you posted it.",
-    posted_in_future: "That time is in the future — check it.",
+    posted_in_future: "That time is in the future. Check it.",
     too_late:         "Links must be submitted within 24 hours of posting (clause 3.4). Message us and we'll sort it out.",
     already_submitted:"You've already submitted that link.",
     not_found:        "Your dashboard link isn't valid any more. Ask us for a fresh one."
   };
 
   // datetime-local wants a local-time string with no zone, so the usual
-  // toISOString() is wrong here — it would offset the value by the user's
+  // toISOString() is wrong here: it would offset the value by the user's
   // own timezone and silently backdate the post.
   function localNow() {
     var d = new Date();

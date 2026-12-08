@@ -10,7 +10,7 @@
   <meta name="robots" content="noindex, nofollow" />
   <meta name="referrer" content="no-referrer" />
   <link rel="icon" href="../assets/icon.png" />
-  <title>Creator dashboard — MacroSnap</title>
+  <title>Creator dashboard | MacroSnap</title>
   <link rel="stylesheet" href="../styles.css" />
 </head>
 <body>
@@ -60,14 +60,14 @@
         <!-- PAUSED NOTICE -->
         <div class="notice fu" id="crPaused" style="--d:0s" hidden>
           <span class="notice-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><line x1="10" y1="9" x2="10" y2="15"/><line x1="14" y1="9" x2="14" y2="15"/></svg></span>
-          <span><b>Your code is switched off.</b> New signups can't use it at the moment — everything you've already earned is unaffected. <a href="../support/">Get in touch</a> if that's unexpected.</span>
+          <span><b>Your code is switched off.</b> New signups can't use it at the moment, but everything you've already earned is unaffected. <a href="../support/">Get in touch</a> if that's unexpected.</span>
         </div>
 
         <!-- CODE CARD -->
         <div class="code-card fu" style="--d:0s">
           <div class="code-card-main">
             <span class="code-label">Your code</span>
-            <span class="code-value" id="crCode">—</span>
+            <span class="code-value" id="crCode">&hellip;</span>
           </div>
           <div class="code-card-actions">
             <button class="btn btn-cta" id="crShare" type="button">Copy share message</button>
@@ -91,22 +91,22 @@
           </div>
           <div class="stat">
             <span class="stat-label">Conversion</span>
-            <span class="stat-value" id="crConversion">—</span>
+            <span class="stat-value" id="crConversion">N/A</span>
             <span class="stat-note tiny sub">Of everyone who entered it</span>
           </div>
           <div class="stat">
             <span class="stat-label">Revenue</span>
-            <span class="stat-value" id="crRevenue">—</span>
+            <span class="stat-value" id="crRevenue">N/A</span>
             <span class="stat-note tiny sub">After Apple's cut and tax</span>
           </div>
           <div class="stat">
             <span class="stat-label">Commission rate</span>
-            <span class="stat-value" id="crRate">—</span>
+            <span class="stat-value" id="crRate">N/A</span>
             <span class="stat-note tiny sub">Your cut of that revenue</span>
           </div>
           <div class="stat">
             <span class="stat-label">Earnings</span>
-            <span class="stat-value" id="crEarned">—</span>
+            <span class="stat-value" id="crEarned">N/A</span>
             <span class="stat-note tiny sub">Paid out monthly</span>
           </div>
         </div>
@@ -179,7 +179,7 @@
         </div>
 
         <p class="tiny sub creator-foot-note fu" style="--d:.12s">
-          Purchases count new customers only — renewals aren't included. Numbers
+          Purchases count new customers only. Renewals aren't included. Numbers
           refresh when you reload. Something look wrong?
           <a href="../support/">Let us know</a>.
         </p>
@@ -220,7 +220,7 @@
 <!-- Root-absolute, not relative: Vercel serves this page at the
      extensionless URL too, and without a trailing slash a sibling
      path would resolve one directory up. The ../../ paths below are
-     unaffected — they reach the root either way. -->
+     unaffected: they reach the root either way. -->
 <script src="/creator/creator.js"></script>
 </body>
 </html>

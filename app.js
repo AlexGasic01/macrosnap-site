@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════
-   MacroSnap — client-side navigation
+   MacroSnap, client-side navigation
    Mirrors the Almondy reference: single-page tab switching,
    pushState/popstate history, scroll reset, staggered fadeUp
    entrance on every page change.
@@ -33,7 +33,7 @@
 
   // Only the homepage is routed in-page now; support and privacy are real
   // documents with their own URLs. Every link between pages is relative, so
-  // the site still works static-hosted from any sub-path — GitHub Pages
+  // the site still works static-hosted from any sub-path, GitHub Pages
   // project sites, a plain file:// open, whatever.
 
   /* ── Page switching ───────────────────────────────────── */
@@ -44,7 +44,7 @@
     });
 
     // Standalone pages (support, privacy) mark their own nav link active and
-    // link out with a plain href — skip those, or this would strip the class.
+    // link out with a plain href, skip those, or this would strip the class.
     navLinks.forEach(function (b) {
       if (b.dataset.link) b.classList.toggle("active", b.dataset.link === id);
     });
@@ -86,7 +86,7 @@
       : "#" + id;
   }
 
-  // Resolve a page from the URL alone — used on boot and whenever we get a
+  // Resolve a page from the URL alone, used on boot and whenever we get a
   // history entry with no state (e.g. the user edits the hash by hand).
   function pageFromUrl() {
     var hash  = window.location.hash.replace(/^#\/?/, "");
@@ -127,7 +127,7 @@
     if (e.key === "Escape") closeMenu();
   });
 
-  // Drawer only exists below the mobile breakpoint — close it if
+  // Drawer only exists below the mobile breakpoint, close it if
   // the viewport grows past it while open.
   window.addEventListener("resize", function () {
     if (window.innerWidth >= MOBILE_BP) closeMenu();
@@ -149,11 +149,11 @@
   var dots     = document.querySelectorAll(".dot");
   var phone    = document.querySelector(".include-visual .phone");
 
-  // Swipe left = next, swipe right = back — content tracks the finger, like
+  // Swipe left = next, swipe right = back, content tracks the finger, like
   // dragging the current card off to the left to reveal the next one.
   var SWIPE_LEFT_DELTA = 1;
 
-  // Deliberately not named `current` — that's already taken by the page
+  // Deliberately not named `current`, that's already taken by the page
   // tracker at the top of this IIFE.
   var shotIndex = 0;
 
@@ -182,7 +182,7 @@
   /* ── Locked panels upgrade themselves ───────────────────
      Each locked panel names its screenshot in data-src. If the file is in
      assets/, it swaps in; if it 404s, the "Coming soon" panel stays put.
-     So dropping include-3.png in is the whole job — no code change. */
+     So dropping include-3.png in is the whole job, no code change. */
 
   document.querySelectorAll(".shot.is-locked[data-src]").forEach(function (panel) {
     var probe = new Image();
@@ -199,8 +199,8 @@
   });
 
   /* ── Poll inside the "See what friends eat" panel ────────
-     Votes POST to Formspree. Formspree only takes submissions — there's no
-     read API — so the panel never shows a split we can't actually see. One
+     Votes POST to Formspree. Formspree only takes submissions, there's no
+     read API, so the panel never shows a split we can't actually see. One
      delivered vote per browser: the buttons lock for good once it lands, and
      a vote that failed to send is kept and retried on the next visit. */
 
@@ -212,7 +212,7 @@
     var opts = poll.querySelectorAll(".poll-opt");
     var note = poll.querySelector(".poll-note");
 
-    // { choice: "yes", sent: true } — `sent` is whether Formspree took it.
+    // { choice: "yes", sent: true }, `sent` is whether Formspree took it.
     function read() {
       try { return JSON.parse(localStorage.getItem(key)); } catch (e) { return null; }
     }
@@ -250,7 +250,7 @@
           answer: choice,
           question: "Would you use friends?",
           page: location.pathname,
-          _subject: "MacroSnap poll — " + id + ": " + choice
+          _subject: "MacroSnap poll: " + id + ", " + choice
         })
       }).then(function (r) {
         if (!r.ok) throw new Error("HTTP " + r.status);
@@ -344,10 +344,10 @@
 
   // No Android build exists yet, so this is intentionally empty and Android
   // falls back to the App Store. Paste the Play Store URL here when there
-  // is one — nothing else needs to change.
+  // is one, nothing else needs to change.
   var PLAY_STORE_URL = "";
 
-  // The "may block this link" banner is disabled for now — flip to true to
+  // The "may block this link" banner is disabled for now, flip to true to
   // bring it back. Everything else (markup, dismiss button, app-name
   // detection) is untouched; this is the only line that gates it.
   var SHOW_IAB_BANNER = false;
@@ -388,8 +388,7 @@
   }
 
   // Add ?debug=1 to the URL to see what the detector actually saw. Needed
-  // because some webviews don't identify themselves in the user agent —
-  // if inApp reads false inside Instagram, the UA below says why.
+  // because some webviews don't identify themselves in the user agent, // if inApp reads false inside Instagram, the UA below says why.
   function maybeDebug() {
     if (!/[?&]debug=1/.test(window.location.search)) return;
 
@@ -410,7 +409,7 @@
   // Same escape cascade the /get page's "download on the App Store" link
   // uses: try the App Store app directly, then bounce to Chrome as a last
   // resort. NOTE: unlike /get's original version, this points straight at
-  // the App Store URL rather than routing through /get — /get is now just
+  // the App Store URL rather than routing through /get, /get is now just
   // a copy of this homepage, so a bounce there would land back on this same
   // page instead of the store.
   var STORE_SCHEMES = [
@@ -423,7 +422,7 @@
   function cascade(list) {
     var i = 0;
     (function step() {
-      if (document.hidden) return; // something launched — stop here
+      if (document.hidden) return; // something launched, stop here
       if (i >= list.length) return; // out of options; iabNote is already up
       window.location.href = list[i++];
       window.setTimeout(step, 450);
@@ -441,19 +440,19 @@
       link.setAttribute("href", url);
       if (!harden) return;
 
-      // Strip _blank either way — opening a store link in a new tab buys
+      // Strip _blank either way, opening a store link in a new tab buys
       // nothing on mobile, and _blank is precisely what webviews swallow.
       link.removeAttribute("target");
 
       if (!inApp) return;
 
-      // Instagram specifically gets the regular function — no cascade, no
+      // Instagram specifically gets the regular function, no cascade, no
       // preventDefault. Target is already stripped above, so this is just
       // a plain native tap on a plain <a href>, same as any other visitor.
       if (isInstagram()) return;
 
       // Other in-app browsers (Facebook etc.): same cascade as the /get
-      // store link. No ?to=store bookmark here — that only mattered when
+      // store link. No ?to=store bookmark here, that only mattered when
       // /get contained its own redirect script, which it no longer does.
       link.addEventListener("click", function (e) {
         e.preventDefault();
@@ -479,7 +478,7 @@
     var close = document.getElementById("iabClose");
     if (!note) return;
 
-    // Name the actual app doing the blocking — more actionable than a
+    // Name the actual app doing the blocking, more actionable than a
     // generic warning.
     var slot = document.getElementById("iabApp");
     if (slot) {
@@ -489,7 +488,7 @@
                        : "This app";
     }
 
-    // Not shown here — only after a tap on the App Store button fails to
+    // Not shown here, only after a tap on the App Store button fails to
     // go anywhere (see the click handler above). Showing it unconditionally
     // on page load read as a warning before the user had tried anything.
 

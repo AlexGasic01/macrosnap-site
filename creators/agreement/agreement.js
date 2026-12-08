@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════
-   MacroSnap — Creator Agreement signing page
+   MacroSnap, Creator Agreement signing page
 
    The access check is server-side: this file never sees an access code it
    wasn't given, and holds the verified record in memory only, so a refresh
@@ -114,7 +114,7 @@
 
     unlock.hidden = true;
     view.hidden = false;
-    document.title = "Creator Agreement — " + session.firstName + " " + session.lastName;
+    document.title = "Creator Agreement, " + session.firstName + " " + session.lastName;
     window.scrollTo(0, 0);
 
     mountSignature(alreadySigned);

@@ -6,7 +6,7 @@
    read it at all, so the browser can never talk to Supabase directly.
 
    The browser sends a TOKEN, never a code. The code is resolved from the
-   token here, so nobody can ask for a code that isn't theirs — codes are
+   token here, so nobody can ask for a code that isn't theirs, codes are
    public (creators post them), tokens are not.
 
    Never returns note, sandbox_purchases or the gross revenue_usd. They are
@@ -38,7 +38,7 @@ async function sb(path) {
 
 // PostgREST serialises numeric as a STRING ("1139.62"), so every numeric
 // column is converted here and the page never has to remember to. null is
-// preserved rather than becoming 0 — a missing figure is not a zero one.
+// preserved rather than becoming 0, a missing figure is not a zero one.
 function n(v) {
   return v === null || v === undefined ? null : Number(v);
 }
@@ -51,7 +51,7 @@ module.exports = async (req, res) => {
     return;
   }
   if (!SUPABASE_URL || !SERVICE_KEY) {
-    // Names only, never values — enough to fix it without leaking anything.
+    // Names only, never values, enough to fix it without leaking anything.
     // Env is read at module load, so a variable added in Vercel after the
     // last build won't appear until a redeploy.
     var missing = [];

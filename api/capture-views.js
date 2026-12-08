@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════
-   GET/POST /api/capture-views   — the view-count capture job
+   GET/POST /api/capture-views, the view-count capture job
 
    Run by Vercel Cron. Picks up videos whose counting window has closed
    and whose count has not been recorded, asks Monid for the number, and
@@ -138,7 +138,7 @@ module.exports = async (req, res) => {
       // A deleted or private video is a settled fact, not a transient
       // failure: retrying it just spends the shared allowance. Park it at
       // the attempt cap so it stops being picked up, and leave it for a
-      // person — clause 4.2 wants a reason given, and "not_found" is
+      // person, clause 4.2 wants a reason given, and "not_found" is
       // evidence for clause 3.3(e), not a decision.
       const dead = r.reason === "not_found" || r.reason === "unsupported" ||
                    r.reason === "bad_url";

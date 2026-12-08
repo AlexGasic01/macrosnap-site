@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════
-   MacroSnap — Creator Agreement signing page
+   MacroSnap, Creator Agreement signing page
    ═══════════════════════════════════════════════════════════ */
 
 @font-face {
@@ -22,7 +22,7 @@ body[data-page="agreement"],
 }
 [data-page="agreement"] body { padding-top: 0; font-family: "Inter", system-ui, sans-serif; }
 
-/* Focus is never removed, only restyled — this page is a legal control flow
+/* Focus is never removed, only restyled, this page is a legal control flow
    and must be fully operable from the keyboard. */
 [data-page="agreement"] :focus-visible {
   outline: 2px solid var(--accent);

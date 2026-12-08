@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════
-   MacroSnap — mock marketing site
+   MacroSnap, mock marketing site
    Tokens & nav sizing modelled on the Almondy reference build
    ═══════════════════════════════════════════════════════════ */
 
@@ -25,7 +25,7 @@
   --hover-glow:    rgba(255, 255, 255, 0.025);
   --nav-bg:        rgba(26, 26, 26, 0.92);
   --nav-bg-solid:  #1F1F1F;
-  /* readable body grey — sits between --text and --subtext */
+  /* readable body grey, sits between --text and --subtext */
   --body:          #9A9A9A;
 
   /* ── Type ── */
@@ -96,7 +96,7 @@ p  { color: var(--body); }
 @keyframes fadeUp    { from { opacity: 0; transform: translateY(22px); } to { opacity: 1; transform: none; } }
 @keyframes fadeRight { from { opacity: 0; transform: translateX(32px) scale(.97); } to { opacity: 1; transform: none; } }
 
-/* Page-switch entrance — staggered via inline --d */
+/* Page-switch entrance, staggered via inline --d */
 .page.is-entering .fu { animation: fadeUp .55s var(--d, 0s) var(--ease) both; }
 .page .fu { animation: fadeUp .55s var(--d, 0s) var(--ease) both; }
 
@@ -241,7 +241,7 @@ p  { color: var(--body); }
 .rating-text { font-size: 13.5px; font-weight: 600; letter-spacing: -0.2px; color: var(--text); }
 .ph {
   width: 32px; height: 32px; border-radius: 50%;
-  /* ring matches the card behind it — creates the notch between overlaps */
+  /* ring matches the card behind it, creates the notch between overlaps */
   border: 2px solid var(--card);
   object-fit: cover; display: block;
 }
@@ -296,7 +296,7 @@ p  { color: var(--body); }
   display: flex; flex-direction: column; align-items: center; gap: 18px;
 }
 
-/* Swipeable dots — mobile only. pan-y keeps vertical scrolling native while
+/* Swipeable dots, mobile only. pan-y keeps vertical scrolling native while
    we read horizontal swipes ourselves. */
 .include-visual .phone { touch-action: pan-y; }
 .dots { display: none; gap: 9px; }
@@ -338,7 +338,7 @@ img.shot { width: 100%; height: 100%; object-fit: cover; object-position: top ce
 }
 
 /* ── Poll inside the "See what friends eat" panel ── */
-/* .shot is pointer-events:none so the swipe area stays clean — the panel
+/* .shot is pointer-events:none so the swipe area stays clean, the panel
    holding the poll has to opt back in, and only while it's on screen. */
 .shot.has-poll.is-active { pointer-events: auto; }
 /* the poll is the only thing in this panel, so it sits high rather than
@@ -377,7 +377,7 @@ img.shot { width: 100%; height: 100%; object-fit: cover; object-position: top ce
 .poll.has-voted .poll-opt:not(.is-picked) { opacity: .5; }
 
 /* Locked: in flight, or a vote already delivered from this browser. The
-   buttons are disabled too — this only stops them looking clickable. */
+   buttons are disabled too, this only stops them looking clickable. */
 .poll-opt:disabled { cursor: default; }
 .poll-opt:disabled:hover { background: rgba(255,255,255,.06); color: var(--body); }
 .poll-opt.is-picked:disabled:hover {
@@ -437,7 +437,7 @@ img.shot { width: 100%; height: 100%; object-fit: cover; object-position: top ce
 .card h3 { margin-bottom: 8px; }
 .card p { font-size: 14px; line-height: 1.7; }
 .card.sm { padding: 22px; }
-/* bare stroke icons — no tile, colour driven by currentColor */
+/* bare stroke icons, no tile, colour driven by currentColor */
 .icon {
   width: 26px; height: 26px;
   display: grid; place-items: center;
@@ -501,7 +501,7 @@ img.shot { width: 100%; height: 100%; object-fit: cover; object-position: top ce
   transition: box-shadow .15s;
 }
 .form input::placeholder, .form textarea::placeholder { color: var(--subtext); }
-/* focus ring via shadow — keeps the field visibly focusable without a border */
+/* focus ring via shadow, keeps the field visibly focusable without a border */
 .form input:focus, .form select:focus, .form textarea:focus {
   outline: none; box-shadow: 0 0 0 2px var(--accent);
 }
@@ -523,17 +523,17 @@ img.shot { width: 100%; height: 100%; object-fit: cover; object-position: top ce
 
 /* ═══════════════ LEGAL / STANDALONE PAGES ═══════════════ */
 /* Privacy, terms and friends live outside the SPA router, so nothing on them
-   is wrapped in .page — they carry their own entrance-animation hook. */
+   is wrapped in .page, they carry their own entrance-animation hook. */
 .static-page .fu { animation: fadeUp .55s var(--d, 0s) var(--ease) both; }
 .static-page .page-head h1 { margin-bottom: 12px; }
 
 /* Head-to-first-card gap: 70px desktop, 55px mobile. .page-head already
    contributes 60px of bottom padding here (it carries the glow, so leave it
-   alone) and 40px at the mobile breakpoint, so the top-up differs — see the
+   alone) and 40px at the mobile breakpoint, so the top-up differs, see the
    companion rule in the responsive block. */
 .static-page .page-head + .section { padding-top: 10px; }
 
-/* Single contact card on /support — sized so it doesn't stretch the full
+/* Single contact card on /support, sized so it doesn't stretch the full
    1180px wrap and read as an empty banner. */
 .support-card { max-width: 520px; }
 .support-card .icon { color: var(--accent); }
@@ -557,7 +557,7 @@ img.shot { width: 100%; height: 100%; object-fit: cover; object-position: top ce
 
 
 /* ═══════════════ CREATOR DASHBOARD ═══════════════ */
-/* Private page at /creator/ — the nav here carries the brand and a label
+/* Private page at /creator/, the nav here carries the brand and a label
    rather than the site's links, so it doesn't invite a wander back out. */
 .nav-divider {
   width: 1px; height: 20px; flex-shrink: 0;
@@ -575,7 +575,7 @@ img.shot { width: 100%; height: 100%; object-fit: cover; object-position: top ce
 
 /* Loading, gate and error states share a centred single-card layout. The
    min-height keeps the footer off the middle of the screen on these short
-   states — without it the page ends a third of the way down. */
+   states, without it the page ends a third of the way down. */
 .creator-centre {
   display: flex; align-items: center; justify-content: center;
   min-height: 62vh;
@@ -586,7 +586,7 @@ img.shot { width: 100%; height: 100%; object-fit: cover; object-position: top ce
 .creator-gate .btn { margin-top: 4px; }
 
 .creator-gate-form { margin-top: 20px; gap: 12px; }
-/* Codes are short and shouty — centring them stops the field reading as a
+/* Codes are short and shouty, centring them stops the field reading as a
    half-empty email input. */
 .creator-gate-form input {
   text-align: center;
@@ -822,8 +822,17 @@ img.shot { width: 100%; height: 100%; object-fit: cover; object-position: top ce
   font-size: 11px; letter-spacing: 0.9px; text-transform: uppercase; color: var(--body);
 }
 .vid-card-n { font-size: 28px; font-weight: 700; letter-spacing: -0.7px; line-height: 1.1; }
-/* Not a zero: this video's count has not been looked up yet. */
-.vid-card-n-none { color: #7E7E7E; }
+/* Not a zero: this video's count has not been looked up yet. A ring that
+   turns, rather than a number, because there is no number to show. */
+@keyframes vid-spin { to { transform: rotate(360deg); } }
+.vid-spin {
+  width: 30px; height: 30px; border-radius: 50%;
+  border: 3px solid rgba(255, 255, 255, 0.13);
+  border-top-color: var(--accent);
+  animation: vid-spin 1.5s linear infinite;
+  margin: 3px auto 1px;
+}
+@media (prefers-reduced-motion: reduce) { .vid-spin { animation-duration: 7s; } }
 .vid-card-sub { font-size: 11px; color: var(--body); line-height: 1.4; }
 
 .vid-pill {

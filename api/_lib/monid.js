@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════
-   Monid — view counts for a posted video, by its URL.
+   Monid, view counts for a posted video, by its URL.
 
    Monid is a gateway to many data endpoints. This module deliberately
    exposes only THREE of them, hard-coded below. It never calls
@@ -16,14 +16,14 @@ const API = "https://api.monid.ai/v1";
    spend money however it is called. Paid alternatives exist for all three
    platforms and are deliberately not listed.
 
-   Instagram has no free per-URL endpoint — sft's free Instagram tools take
+   Instagram has no free per-URL endpoint, sft's free Instagram tools take
    an account handle and return recent reels, which cannot answer "how many
    views does THIS post have". So reels is absent, and a reels row falls
    through to "unsupported": the job parks it and the count is entered by
    hand, exactly as before.
 
    The free tier is 50/hour and 200/day PER WORKSPACE, shared across every
-   platform — not per creator. One call per video for its whole life keeps
+   platform, not per creator. One call per video for its whole life keeps
    that comfortable; anything per-page-view would not. */
 const ENDPOINTS = {
   tiktok: {
@@ -118,7 +118,7 @@ async function capture(platform, url, opts) {
     const data = await r.json().catch(function () { return null; });
 
     // A failed lookup still answers with a complete run object, and the
-    // gateway mirrors the provider's status onto its own response — so a
+    // gateway mirrors the provider's status onto its own response, so a
     // dead video arrives as HTTP 404 carrying a usable body. Read the body
     // before trusting r.ok, or every gone video looks like a transport
     // error and gets retried until the attempt cap.
