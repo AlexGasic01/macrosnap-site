@@ -251,6 +251,10 @@
   var vidEmpty = document.getElementById("crVidEmpty");
 
   var currentToken = "";
+  // The per-view rate from the creator's terms, so a card can show a
+  // running figure before a decision freezes one. null when they are not
+  // paid per view, and the card then leads on views instead.
+  var ratePer1k = null;
 
   function videosCall(payload) {
     return fetch(VIDEOS_ENDPOINT, {
@@ -303,6 +307,18 @@
     return "Decision due " + until(v.review_ends_at);
   }
 
+  // A rate only counts if it is a real positive number: 0, null, "" or a
+  // stray string all mean "not paid per view", and the card leads on views.
+  function hasRate() {
+    return typeof ratePer1k === "number" && isFinite(ratePer1k) && ratePer1k > 0;
+  }
+
+  function money_(n) {
+    return "$" + Number(n).toLocaleString(undefined, {
+      minimumFractionDigits: 2, maximumFractionDigits: 2
+    });
+  }
+
   function el(tag, cls, text) {
     var e = document.createElement(tag);
     if (cls) e.className = cls;
@@ -321,12 +337,24 @@
     screen.appendChild(plat);
 
     var card = el("div", "vid-card");
-    card.appendChild(el("span", "vid-card-label", "Views"));
+    card.appendChild(el("span", "vid-card-label", hasRate() ? "Earnings" : "Views"));
 
     // views === null means NOT LOOKED UP YET. It is never zero, and must
     // never render as "0", which the creator would read as "nobody watched".
     var counted = v.views !== null && v.views !== undefined;
-    if (counted) {
+    if (counted && hasRate()) {
+      // An accepted or rejected video has a frozen figure on the row; use
+      // that, never a recomputation, because it is what was actually paid.
+      var amount;
+      if (v.status === "rejected") amount = 0;
+      else if (v.earnings_usd !== null && v.earnings_usd !== undefined) amount = Number(v.earnings_usd);
+      else amount = (Number(v.views) / 1000) * ratePer1k;
+
+      var money = el("span", "vid-card-n", money_(amount));
+      if (v.status === "accepted") money.style.color = "var(--accent)";
+      if (v.status === "rejected") money.style.color = "#7E7E7E";
+      card.appendChild(money);
+    } else if (counted) {
       card.appendChild(el("span", "vid-card-n", Number(v.views).toLocaleString()));
     } else {
       // A turning ring, not a "0" and not a dash: the count has not been
@@ -341,9 +369,9 @@
     // and a caption repeating it only crowds the card.
     var sub = "";
     if (counted) {
-      if (v.status === "rejected")      sub = "No earnings";
-      else if (v.status === "accepted") sub = money(v.earnings_usd) + " earned";
-      else                              sub = "Pending review";
+      sub = hasRate()
+        ? Number(v.views).toLocaleString() + " views"
+        : (v.status === "rejected" ? "No earnings" : "views counted");
     }
     if (sub) card.appendChild(el("span", "vid-card-sub", sub));
 
@@ -399,13 +427,17 @@
   // It runs AFTER the list so the rail never waits on it.
   function sweepVideos(token) {
     return videosCall({ token: token, action: "refresh" })
-      .then(function (data) { renderVideos(data.videos || []); })
+      .then(function (data) {
+        if (data.rate_per_1k !== undefined) ratePer1k = data.rate_per_1k;
+        renderVideos(data.videos || []);
+      })
       ["catch"](function () { /* the painted list stands */ });
   }
 
   function loadVideos(token) {
     return videosCall({ token: token, action: "list" })
       .then(function (data) {
+        if (data.rate_per_1k !== undefined) ratePer1k = data.rate_per_1k;
         var list = data.videos || [];
         renderVideos(list);
 

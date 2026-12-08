@@ -66,7 +66,8 @@ async function termsFor(code) {
   const d = (globalThis.MS && globalThis.MS.DEFAULTS) || {};
   const fallback = {
     viewWindow: Number(d.viewWindow) || 1,
-    reviewDays: Number(d.reviewDays) || 2
+    reviewDays: Number(d.reviewDays) || 2,
+    ratePer1k: null
   };
   try {
     const rows = await sb(
@@ -75,11 +76,16 @@ async function termsFor(code) {
     );
     const t = rows[0] && rows[0].terms;
     if (!t) return fallback;
+    // The per-view rate, so the page can show a running figure before a
+    // decision freezes one. null where the creator is not paid per view
+    // (affiliate-only), and the page then leads on views instead.
+    const rate = Number(t.ratePer1k);
     return {
       viewWindow: t.viewWindow === undefined || t.viewWindow === null
         ? fallback.viewWindow : Math.max(0, parseInt(t.viewWindow, 10) || 0),
       reviewDays: t.reviewDays === undefined || t.reviewDays === null
-        ? fallback.reviewDays : Math.max(0, parseInt(t.reviewDays, 10) || 0)
+        ? fallback.reviewDays : Math.max(0, parseInt(t.reviewDays, 10) || 0),
+      ratePer1k: isFinite(rate) && rate > 0 ? rate : null
     };
   } catch (e) {
     // No linked agreement, or the column is not there yet: the defaults are
@@ -276,7 +282,11 @@ module.exports = async (req, res) => {
       "&order=posted_at.desc&limit=" + MAX_PER_CREATOR
     );
 
-    res.status(200).json({ videos: (rows || []).map(shape) });
+    const t = await termsFor(code);
+    res.status(200).json({
+      videos: (rows || []).map(shape),
+      rate_per_1k: t.ratePer1k
+    });
   } catch (e) {
     // Opaque on purpose: upstream detail belongs in the Vercel log.
     res.status(502).json({ error: "upstream" });
