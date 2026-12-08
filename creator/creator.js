@@ -316,6 +316,10 @@
     return typeof ratePer1k === "number" && isFinite(ratePer1k) && ratePer1k > 0;
   }
 
+  function capitalise(t) {
+    return typeof t === "string" && t ? t.charAt(0).toUpperCase() + t.slice(1) : t;
+  }
+
   function money_(n) {
     return "$" + Number(n).toLocaleString(undefined, {
       minimumFractionDigits: 2, maximumFractionDigits: 2
@@ -335,6 +339,20 @@
     var wrap   = el("div", "vid");
     var phone  = el("div", "vid-phone");
     var screen = el("div", "vid-screen");
+
+    // The platform's own thumbnail, behind everything. An <img> rather
+    // than a CSS background so a format the browser will not decode
+    // (TikTok serves HEIC, which Chrome does not render) can remove
+    // itself and leave the plain dark screen.
+    if (typeof v.thumbnail_url === "string" && /^https:\/\//i.test(v.thumbnail_url)) {
+      var bg = document.createElement("img");
+      bg.className = "vid-bg";
+      bg.src = v.thumbnail_url;
+      bg.alt = "";
+      bg.setAttribute("aria-hidden", "true");
+      bg.addEventListener("error", function () { bg.remove(); });
+      screen.appendChild(bg);
+    }
 
     var plat = el("span", "vid-chip", PLATFORM_LABEL[v.platform] || v.platform);
     screen.appendChild(plat);
@@ -387,7 +405,10 @@
     wrap.appendChild(phone);
 
     var foot = el("div", "vid-foot-row");
-    foot.appendChild(el("span", "vid-date", when(v.posted_at)));
+    // Capitalised here but not in when() itself: the same helper writes
+    // "last used yesterday" mid-sentence above, where a capital would be
+    // wrong. On a card the date stands alone, so it reads as a label.
+    foot.appendChild(el("span", "vid-date", capitalise(when(v.posted_at))));
 
     // Only ever link out to a vetted https URL, whatever the row holds.
     var safe = typeof v.video_url === "string" && /^https:\/\//i.test(v.video_url);

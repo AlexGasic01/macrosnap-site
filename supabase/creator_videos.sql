@@ -56,6 +56,11 @@ create table if not exists public.creator_videos (
   video_file_bytes   bigint,
   video_file_type    text,
 
+  -- The platform's own thumbnail, copied into R2. The URL the platform
+  -- hands back is signed and dies within hours, so only the bytes are
+  -- worth keeping. Shown as the backdrop of the card.
+  thumbnail_key      text,
+
   -- The decision (clause 4.2)
   status            text not null default 'pending',   -- pending|accepted|rejected
   reject_reason     text,
@@ -82,7 +87,8 @@ create table if not exists public.creator_videos (
 --   alter table public.creator_videos
 --     add column if not exists video_file_key   text,
 --     add column if not exists video_file_bytes bigint,
---     add column if not exists video_file_type  text;
+--     add column if not exists video_file_type  text,
+--     add column if not exists thumbnail_key    text;
 --
 -- Symptom if you skip it: submitting a video with a file attached fails
 -- with a PostgREST error naming video_file_key.

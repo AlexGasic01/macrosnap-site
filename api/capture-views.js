@@ -15,6 +15,7 @@
    ═══════════════════════════════════════════════════════════ */
 
 const monid = require("./_lib/monid.js");
+const r2lib = require("./_lib/r2.js");
 
 const SUPABASE_URL = process.env.SUPABASE_URL;
 const SERVICE_KEY  = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -114,12 +115,19 @@ module.exports = async (req, res) => {
       const attempts = (row.capture_attempts || 0) + 1;
 
       if (r.ok) {
+        // The platform's thumbnail URL expires within hours, so the bytes
+        // are copied into R2 and the URL is kept only for reference.
+        // Cosmetic: storeImage never throws, and null just means no
+        // backdrop on that card.
+        const thumb = await r2lib.storeImage(row.code, row.id, r.thumbnailUrl);
+
         await patch(row.id, {
           views: r.views,
           views_source: "monid",
           views_recorded_at: new Date().toISOString(),
           platform_posted_at: r.postedAt,
           thumbnail_url: r.thumbnailUrl,
+          thumbnail_key: thumb ? thumb.key : null,
           capture_attempts: attempts,
           capture_last_at: new Date().toISOString(),
           capture_error: null

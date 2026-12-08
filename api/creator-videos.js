@@ -26,7 +26,7 @@ const PLATFORMS = ["tiktok", "reels", "shorts"];
 const FIELDS = [
   "id", "video_url", "platform", "posted_at", "submitted_at",
   "window_closes_at", "review_ends_at", "counts_for_quota",
-  "view_window_days", "review_days", "video_file_key",
+  "view_window_days", "review_days", "video_file_key", "thumbnail_key",
   "views", "status", "reject_reason", "earnings_usd", "decided_at"
 ].join(",");
 
@@ -318,6 +318,8 @@ module.exports = async (req, res) => {
         const now = new Date().toISOString();
 
         if (got.ok) {
+          const thumb = await require("./_lib/r2.js")
+            .storeImage(code, row.id, got.thumbnailUrl);
           await sb("creator_videos?id=eq." + encodeURIComponent(row.id), {
             method: "PATCH",
             headers: {
@@ -327,6 +329,7 @@ module.exports = async (req, res) => {
             body: JSON.stringify({
               views: got.views, views_source: "monid", views_recorded_at: now,
               platform_posted_at: got.postedAt, thumbnail_url: got.thumbnailUrl,
+              thumbnail_key: thumb ? thumb.key : null,
               capture_attempts: attempts, capture_last_at: now, capture_error: null
             })
           });
@@ -362,8 +365,15 @@ module.exports = async (req, res) => {
     // The terms go out whether or not there are videos yet: the tutorial
     // quotes the window length to a creator who has submitted nothing.
     const t = await termsFor(code);
+    const r2lib = require("./_lib/r2.js");
     res.status(200).json({
-      videos: (rows || []).map(shape),
+      videos: (rows || []).map(function (r) {
+        const v = shape(r);
+        // Signed fresh on every load and good for 15 minutes. Nothing
+        // long-lived is stored or handed out.
+        v.thumbnail_url = r.thumbnail_key ? r2lib.viewUrl(r.thumbnail_key, 900) : null;
+        return v;
+      }),
       rate_per_1k: t.ratePer1k,
       view_window_days: t.viewWindow,
       review_days: t.reviewDays

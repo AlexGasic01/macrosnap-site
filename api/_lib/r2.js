@@ -184,4 +184,83 @@ function objectKey(code, filename) {
   return "videos/" + safeCode + "/" + d + "-" + crypto.randomBytes(12).toString("hex") + ext;
 }
 
-module.exports = { presignPut, presignGet, objectKey, _presign: presign, _stamps: stamps };
+/* ── Config from the environment ──────────────────────────
+   Returns null when R2 is not set up, so every caller can simply skip
+   rather than each one re-checking four variables. */
+
+function config() {
+  const c = {
+    accountId: process.env.R2_ACCOUNT_ID,
+    bucket: process.env.R2_BUCKET,
+    accessKeyId: process.env.R2_ACCESS_KEY_ID,
+    secretAccessKey: process.env.R2_SECRET_ACCESS_KEY
+  };
+  return (c.accountId && c.bucket && c.accessKeyId && c.secretAccessKey) ? c : null;
+}
+
+/* ── Copy a remote image into R2 ──────────────────────────
+   A platform thumbnail URL is signed and expires within hours, so the
+   URL itself is worthless to store. The bytes are copied here instead.
+
+   Never throws: a missing thumbnail is a cosmetic loss, and must not
+   fail the capture that actually matters.  */
+
+const THUMB_MAX_BYTES = 3 * 1024 * 1024;
+
+async function storeImage(code, id, sourceUrl) {
+  const cfg = config();
+  if (!cfg || typeof sourceUrl !== "string" || !/^https:\/\//i.test(sourceUrl)) return null;
+
+  try {
+    const ctl = new AbortController();
+    const t = setTimeout(function () { ctl.abort(); }, 8000);
+    let res;
+    try {
+      res = await fetch(sourceUrl, { signal: ctl.signal, redirect: "follow" });
+    } finally { clearTimeout(t); }
+    if (!res.ok) return null;
+
+    const type = (res.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
+    if (!/^image\//.test(type)) return null;
+
+    const buf = Buffer.from(await res.arrayBuffer());
+    if (!buf.length || buf.length > THUMB_MAX_BYTES) return null;
+
+    const ext = ({ "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp",
+                   "image/heic": "heic", "image/avif": "avif" })[type] || "img";
+    const safeCode = String(code || "unknown").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 40) || "unknown";
+    const safeId = String(id || "").replace(/[^A-Za-z0-9-]/g, "").slice(0, 40) || "x";
+    const key = "thumbs/" + safeCode + "/" + safeId + "." + ext;
+
+    const signed = presignPut({
+      accountId: cfg.accountId, bucket: cfg.bucket, key: key,
+      accessKeyId: cfg.accessKeyId, secretAccessKey: cfg.secretAccessKey,
+      contentType: type, contentLength: buf.length, expiresIn: 300
+    });
+    // Content-Length is set by the runtime from the body and matches what
+    // was signed, so only the type is passed through.
+    const up = await fetch(signed.url, {
+      method: "PUT", headers: { "Content-Type": type }, body: buf
+    });
+    return up.ok ? { key: key, type: type, bytes: buf.length } : null;
+  } catch (e) {
+    return null;
+  }
+}
+
+/* A short-lived GET for one stored object, made fresh on each page load.
+   Nothing long-lived is ever stored or handed out. */
+function viewUrl(key, seconds) {
+  const cfg = config();
+  if (!cfg || !key) return null;
+  try {
+    return presignGet({
+      accountId: cfg.accountId, bucket: cfg.bucket, key: key,
+      accessKeyId: cfg.accessKeyId, secretAccessKey: cfg.secretAccessKey,
+      expiresIn: seconds || 900
+    }).url;
+  } catch (e) { return null; }
+}
+
+module.exports = { presignPut, presignGet, objectKey, config, storeImage, viewUrl,
+                   _presign: presign, _stamps: stamps };

@@ -781,8 +781,12 @@ img.shot { width: 100%; height: 100%; object-fit: cover; object-position: top ce
   position: relative; height: 100%; border-radius: 22px; background: #0C0C0C;
   overflow: hidden; display: flex; align-items: center; justify-content: center;
 }
+.vid-bg {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  object-fit: cover; opacity: 0.45; z-index: 0;
+}
 .vid-chip {
-  position: absolute; top: 11px; right: 11px;
+  position: absolute; z-index: 1; top: 11px; right: 11px;
   font-size: 11px; color: var(--body);
   background: rgba(12, 12, 12, 0.78); border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 999px; padding: 3px 9px;
@@ -790,7 +794,7 @@ img.shot { width: 100%; height: 100%; object-fit: cover; object-position: top ce
 
 /* The info card, centred in the screen. */
 .vid-card {
-  position: relative; text-align: center; min-width: 124px;
+  position: relative; z-index: 1; text-align: center; min-width: 124px;
   background: rgba(26, 26, 26, 0.94); border: 1px solid rgba(255, 255, 255, 0.16);
   border-radius: 15px; padding: 15px 17px;
   display: flex; flex-direction: column; align-items: center; gap: 4px;
@@ -821,7 +825,7 @@ img.shot { width: 100%; height: 100%; object-fit: cover; object-position: top ce
 .vid-pill-no   { background: rgba(232, 112, 90, 0.18);  color: #F29C88; }
 
 .vid-screen-note {
-  position: absolute; bottom: 11px; left: 11px; right: 11px;
+  position: absolute; z-index: 1; bottom: 11px; left: 11px; right: 11px;
   font-size: 11px; color: var(--body); text-align: center; line-height: 1.4;
 }
 
