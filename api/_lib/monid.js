@@ -11,8 +11,20 @@
 const API = "https://api.monid.ai/v1";
 
 /* platform -> the one endpoint allowed for it.
-   `price` is the published per-call cost, recorded so a change shows up as
-   a mismatch in the log rather than a silent charge. */
+
+   FREE TIER ONLY. Every endpoint here is $0/call, so this module cannot
+   spend money however it is called. Paid alternatives exist for all three
+   platforms and are deliberately not listed.
+
+   Instagram has no free per-URL endpoint — sft's free Instagram tools take
+   an account handle and return recent reels, which cannot answer "how many
+   views does THIS post have". So reels is absent, and a reels row falls
+   through to "unsupported": the job parks it and the count is entered by
+   hand, exactly as before.
+
+   The free tier is 50/hour and 200/day PER WORKSPACE, shared across every
+   platform — not per creator. One call per video for its whole life keeps
+   that comfortable; anything per-page-view would not. */
 const ENDPOINTS = {
   tiktok: {
     provider: "sft", endpoint: "/free/tiktok/video",
@@ -20,14 +32,9 @@ const ENDPOINTS = {
     price: 0
   },
   shorts: {
-    provider: "scrapecreators", endpoint: "/youtube/video",
-    body: function (url) { return { url: url }; },
-    price: 0.00188
-  },
-  reels: {
-    provider: "scrapecreators", endpoint: "/instagram/post",
-    body: function (url) { return { url: url }; },
-    price: 0.00188
+    provider: "sft", endpoint: "/free/youtube/video",
+    body: function (url) { return { video: url }; },
+    price: 0
   }
 };
 

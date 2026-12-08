@@ -224,7 +224,39 @@ and a cleanup path. It is a day's work and an infrastructure decision, and
 clause 3.4 asks for the link, not the file. Left out rather than faked.
 
 
-## 9. Not decided
+## 9. Automatic capture (free tier only)
+
+`api/capture-views.js`, run by Vercel Cron, reads videos whose counting
+window has closed and whose `views` is null, fetches the count from Monid
+by the submitted URL, and writes it. It writes `views` and never a status.
+
+`api/_lib/monid.js` hard-codes the endpoints. **Both are $0/call**, so the
+job cannot spend money however it is called:
+
+| Platform | Endpoint | Price |
+|---|---|---|
+| TikTok | `sft//free/tiktok/video` | $0 |
+| YouTube Shorts | `sft//free/youtube/video` | $0 |
+| Instagram Reels | — | no free per-URL endpoint; entered by hand |
+
+Instagram's free sft tools take an account handle and return recent reels,
+which cannot answer "how many views does THIS post have". Paid per-URL
+endpoints exist (~$0.002/call) and are deliberately not wired in. A reels
+row returns `unsupported`, is parked, and waits for a manual count.
+
+The free tier is **50/hour and 200/day per workspace, shared across every
+platform** — not per creator. One call per video for its whole life sits
+far inside that. Anything per-page-view would not: a creator with 20
+videos would spend the hourly allowance for everyone in two refreshes.
+
+Env: `MONID_API_KEY`, `CRON_SECRET`, plus the Supabase pair. Tunable:
+`CAPTURE_BATCH` (5), `CAPTURE_BUDGET_MS` (40000), `CAPTURE_MAX_ATTEMPTS` (4).
+
+**Vercel Hobby allows one cron per day**; `vercel.json` asks for every 15
+minutes, which needs Pro. On Hobby a video can sit a day past window close.
+
+
+## 10. Not decided
 
 - Whether MacroSnap or the creator picks the platform under clause 3.9.
 - Whether rejected videos show their view count or hide it.
