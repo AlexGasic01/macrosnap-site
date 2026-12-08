@@ -866,3 +866,93 @@ img.shot { width: 100%; height: 100%; object-fit: cover; object-position: top ce
   .vid-phone { height: 352px; }
   .vid-f-go { width: 100%; }
 }
+
+/* ══════════════════════════════════════════════════════════
+   Stat tiles: info popups
+
+   The caption under each number became a button, so the row reads as
+   numbers and the explanation is one tap away. A button, not a hover
+   target: hover does not exist on a phone and Tab cannot reach it.
+   ══════════════════════════════════════════════════════════ */
+
+.stat { position: relative; }
+.stat-head { display: flex; align-items: center; gap: 7px; }
+.stat-i {
+  background: none; border: none; padding: 0; cursor: pointer;
+  color: #7E7E7E; font-family: inherit;
+  display: inline-flex; align-items: center; justify-content: center;
+  /* 44px target, pulled back in so it does not push the label around */
+  width: 44px; height: 44px; margin: -14px;
+}
+.stat-i:hover, .stat-i[aria-expanded="true"] { color: var(--accent); }
+.stat-i:focus-visible {
+  outline: 2px solid var(--accent-line); outline-offset: -11px; border-radius: 50%;
+}
+.stat-pop {
+  position: absolute; left: 14px; right: 14px; bottom: calc(100% - 8px); z-index: 20;
+  background: #0E0E0E; border: 1px solid var(--border-bright); border-radius: 11px;
+  padding: 11px 13px; font-size: 12.5px; line-height: 1.5; color: #E4E4E4;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.55);
+}
+
+/* ══════════════════════════════════════════════════════════
+   First-launch tutorial
+   ══════════════════════════════════════════════════════════ */
+
+.tour { position: fixed; inset: 0; z-index: 120; display: flex;
+        align-items: center; justify-content: center; padding: 24px; }
+.tour-veil { position: absolute; inset: 0; background: rgba(10, 10, 10, 0.74); }
+.tour-card {
+  position: relative; width: 100%; max-width: 560px; box-sizing: border-box;
+  background: #222222; border: 1px solid var(--border-bright); border-radius: 22px;
+  padding: 34px 34px 24px; box-shadow: 0 26px 70px rgba(0, 0, 0, 0.6);
+  max-height: calc(100vh - 48px); overflow-y: auto;
+}
+.tour-icon {
+  width: 52px; height: 52px; border-radius: 14px; background: var(--accent-dim);
+  color: var(--accent); display: flex; align-items: center; justify-content: center;
+  margin-bottom: 20px;
+}
+.tour-icon svg { width: 26px; height: 26px; }
+.tour-card h2 { font-size: 23px; font-weight: 680; letter-spacing: -0.5px; line-height: 1.25; }
+.tour-step > p { margin-top: 12px; font-size: 15px; color: #B6B6B6; line-height: 1.6; }
+
+.tour-list { list-style: none; margin-top: 18px; display: flex; flex-direction: column; gap: 15px; }
+.tour-list li { display: flex; gap: 13px; align-items: flex-start; }
+.tour-list b { display: block; font-size: 14.5px; font-weight: 620; margin-bottom: 3px; }
+.tour-list span span, .tour-list li > span:last-child {
+  font-size: 13px; color: #A8A8A8; line-height: 1.55; min-width: 0;
+}
+.tour-n {
+  flex: 0 0 25px; width: 25px; height: 25px; border-radius: 50%;
+  background: var(--accent-dim); color: var(--accent);
+  font-size: 12.5px; font-weight: 700;
+  display: flex; align-items: center; justify-content: center; margin-top: 1px;
+}
+.tour-warn {
+  margin-top: 20px; border-radius: 12px; padding: 13px 15px;
+  background: rgba(232, 176, 75, 0.1); border: 1px solid rgba(232, 176, 75, 0.26);
+  display: flex; gap: 11px; align-items: flex-start;
+  font-size: 12.5px; color: #E8CFA3; line-height: 1.55;
+}
+.tour-warn svg { flex: 0 0 17px; margin-top: 1px; color: #F0C87B; }
+
+.tour-foot {
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  margin-top: 26px; padding-top: 18px; border-top: 1px solid var(--divider);
+}
+.tour-dots { display: flex; gap: 6px; align-items: center; }
+.tour-dot { width: 7px; height: 7px; border-radius: 50%; background: rgba(255, 255, 255, 0.22); }
+.tour-dot.is-on { background: var(--accent); }
+.tour-spacer { flex-grow: 1; }
+.tour-ghost {
+  min-height: 44px; border: none; background: none; color: var(--body);
+  font-size: 13.5px; font-family: inherit; cursor: pointer; padding: 0 14px;
+}
+.tour-ghost:hover { color: var(--text); }
+.tour-foot .btn { min-height: 44px; }
+
+@media (max-width: 560px) {
+  .tour-card { padding: 26px 22px 18px; }
+  .tour-card h2 { font-size: 20px; }
+}

@@ -282,10 +282,14 @@ module.exports = async (req, res) => {
       "&order=posted_at.desc&limit=" + MAX_PER_CREATOR
     );
 
+    // The terms go out whether or not there are videos yet: the tutorial
+    // quotes the window length to a creator who has submitted nothing.
     const t = await termsFor(code);
     res.status(200).json({
       videos: (rows || []).map(shape),
-      rate_per_1k: t.ratePer1k
+      rate_per_1k: t.ratePer1k,
+      view_window_days: t.viewWindow,
+      review_days: t.reviewDays
     });
   } catch (e) {
     // Opaque on purpose: upstream detail belongs in the Vercel log.

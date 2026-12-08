@@ -200,6 +200,9 @@
       remember(token);
       currentToken = token;
       paint(row);
+      // After paint, so the tutorial sits over a dashboard rather than a
+      // blank page, and only ever on a creator's first visit.
+      if (!tourSeen()) openTour();
       // Separate call, deliberately: a videos outage must not take the
       // stats dashboard down with it.
       loadVideos(token);
@@ -412,10 +415,7 @@
 
     list.forEach(function (v) { vidRail.appendChild(videoCard(v)); });
 
-    var days = list[0].view_window_days;
-    if (days !== null && days !== undefined) {
-      setText("crVidWindow", days + (Number(days) === 1 ? " day" : " days"));
-    }
+
   }
 
   // Paint first, then try to fill in a missing count.
@@ -429,6 +429,7 @@
     return videosCall({ token: token, action: "refresh" })
       .then(function (data) {
         if (data.rate_per_1k !== undefined) ratePer1k = data.rate_per_1k;
+        setTourWindow(data.view_window_days);
         renderVideos(data.videos || []);
       })
       ["catch"](function () { /* the painted list stands */ });
@@ -438,6 +439,7 @@
     return videosCall({ token: token, action: "list" })
       .then(function (data) {
         if (data.rate_per_1k !== undefined) ratePer1k = data.rate_per_1k;
+        setTourWindow(data.view_window_days);
         var list = data.videos || [];
         renderVideos(list);
 
@@ -519,6 +521,131 @@
       }).then(function () {
         if (btn) { btn.disabled = false; btn.textContent = "Submit"; }
       });
+    });
+  }
+
+  /* ══════════════════════════════════════════════════════
+     Stat info popups
+
+     A button rather than a hover target: hover does not exist on a
+     phone and Tab cannot reach it. One open at a time.
+     ══════════════════════════════════════════════════════ */
+
+  function closePops(except) {
+    var tiles = document.querySelectorAll(".stat");
+    for (var i = 0; i < tiles.length; i++) {
+      var btn = tiles[i].querySelector(".stat-i");
+      var pop = tiles[i].querySelector(".stat-pop");
+      if (!btn || !pop || tiles[i] === except) continue;
+      pop.hidden = true;
+      btn.setAttribute("aria-expanded", "false");
+    }
+  }
+
+  (function wirePops() {
+    var tiles = document.querySelectorAll(".stat");
+    for (var i = 0; i < tiles.length; i++) {
+      (function (tile) {
+        var btn = tile.querySelector(".stat-i");
+        var pop = tile.querySelector(".stat-pop");
+        if (!btn || !pop) return;
+
+        // Toggle on whether it is PINNED, not on whether it is visible:
+        // hovering first already made it visible, and reading that would
+        // make a hover-then-click close the thing it just opened.
+        btn.addEventListener("click", function (ev) {
+          ev.stopPropagation();
+          var pinned = btn.getAttribute("aria-expanded") === "true";
+          closePops(tile);
+          pop.hidden = pinned;
+          btn.setAttribute("aria-expanded", pinned ? "false" : "true");
+        });
+        // Hovering still works on a pointer device, without stealing the
+        // click state from someone who tapped it open.
+        tile.addEventListener("mouseenter", function () {
+          if (btn.getAttribute("aria-expanded") !== "true") pop.hidden = false;
+        });
+        tile.addEventListener("mouseleave", function () {
+          if (btn.getAttribute("aria-expanded") !== "true") pop.hidden = true;
+        });
+      })(tiles[i]);
+    }
+    document.addEventListener("click", function () { closePops(null); });
+    document.addEventListener("keydown", function (ev) {
+      if (ev.key === "Escape") closePops(null);
+    });
+  })();
+
+  /* ══════════════════════════════════════════════════════
+     First-launch tutorial
+
+     Shown once per browser. localStorage can throw or come back empty
+     in a private window, in which case it simply shows again: an extra
+     showing is a far smaller problem than a crash on load.
+     ══════════════════════════════════════════════════════ */
+
+  var TOUR_KEY = "ms-creator-tour-seen";
+
+  var tour = document.getElementById("crTour");
+  var tourStep = 1;
+
+  function tourSeen() {
+    try { return localStorage.getItem(TOUR_KEY) === "1"; } catch (e) { return false; }
+  }
+  function markTourSeen() {
+    try { localStorage.setItem(TOUR_KEY, "1"); } catch (e) {}
+  }
+
+  // The counting window is per-creator, so the tutorial quotes theirs.
+  // It arrives with the video list, which may land after the tutorial has
+  // opened, so this updates it in place.
+  function setTourWindow(days) {
+    var n = parseInt(days, 10);
+    if (!isFinite(n) || n < 1) return;
+    var text = n + (n === 1 ? " day" : " days");
+    setText("crTourWindow", text);
+    // The same figure under the rail. Taken from the terms rather than
+    // from a video, so it is right for a creator who has submitted none.
+    setText("crVidWindow", text);
+  }
+
+  function paintTour() {
+    var one = tourStep === 1;
+    document.getElementById("crTourStep1").hidden = !one;
+    document.getElementById("crTourStep2").hidden = one;
+    document.getElementById("crTourDot1").classList.toggle("is-on", one);
+    document.getElementById("crTourDot2").classList.toggle("is-on", !one);
+    document.getElementById("crTourCount").textContent = "Step " + tourStep + " of 2";
+    document.getElementById("crTourBack").hidden = one;
+    document.getElementById("crTourNext").textContent = one ? "Next" : "Got it";
+  }
+
+  function closeTour() {
+    if (!tour) return;
+    tour.hidden = true;
+    markTourSeen();
+  }
+
+  function openTour() {
+    if (!tour) return;
+    tourStep = 1;
+    paintTour();
+    tour.hidden = false;
+    var next = document.getElementById("crTourNext");
+    if (next) next.focus();
+  }
+
+  if (tour) {
+    document.getElementById("crTourNext").addEventListener("click", function () {
+      if (tourStep === 1) { tourStep = 2; paintTour(); } else { closeTour(); }
+    });
+    document.getElementById("crTourBack").addEventListener("click", function () {
+      tourStep = 1; paintTour();
+    });
+    document.getElementById("crTourSkip").addEventListener("click", closeTour);
+    document.getElementById("crTourVeil").addEventListener("click", closeTour);
+    document.addEventListener("keydown", function (ev) {
+      if (ev.key === "Escape" && !tour.hidden) closeTour();
     });
   }
 

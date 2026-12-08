@@ -80,34 +80,34 @@
           <!-- Temporarily hidden. Delete the `hidden` attribute to bring the
                code-entry count back; the script fills it in either way. -->
           <div class="stat" hidden>
-            <span class="stat-label">Code used</span>
+            <span class="stat-head"><span class="stat-label">Code used</span><button class="stat-i" type="button" aria-expanded="false" aria-label="What Code used means"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4" stroke-linecap="round"/><circle cx="12" cy="8.2" r=".9" fill="currentColor" stroke="none"/></svg></button></span>
             <span class="stat-value" id="crUses">0</span>
-            <span class="stat-note tiny sub">Phones that entered it</span>
+            <span class="stat-pop" role="tooltip" hidden>The number of phones that have entered your code in the app.</span>
           </div>
           <div class="stat">
-            <span class="stat-label">Purchases</span>
+            <span class="stat-head"><span class="stat-label">Purchases</span><button class="stat-i" type="button" aria-expanded="false" aria-label="What Purchases means"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4" stroke-linecap="round"/><circle cx="12" cy="8.2" r=".9" fill="currentColor" stroke="none"/></svg></button></span>
             <span class="stat-value" id="crPurchases">0</span>
-            <span class="stat-note tiny sub">First purchases with your code</span>
+            <span class="stat-pop" role="tooltip" hidden>First purchases made with your code. Renewals are not counted.</span>
           </div>
           <div class="stat">
-            <span class="stat-label">Conversion</span>
+            <span class="stat-head"><span class="stat-label">Conversion</span><button class="stat-i" type="button" aria-expanded="false" aria-label="What Conversion means"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4" stroke-linecap="round"/><circle cx="12" cy="8.2" r=".9" fill="currentColor" stroke="none"/></svg></button></span>
             <span class="stat-value" id="crConversion">N/A</span>
-            <span class="stat-note tiny sub">Of everyone who entered it</span>
+            <span class="stat-pop" role="tooltip" hidden>Of everyone who entered your code, the share who went on to buy.</span>
           </div>
           <div class="stat">
-            <span class="stat-label">Revenue</span>
+            <span class="stat-head"><span class="stat-label">Revenue</span><button class="stat-i" type="button" aria-expanded="false" aria-label="What Revenue means"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4" stroke-linecap="round"/><circle cx="12" cy="8.2" r=".9" fill="currentColor" stroke="none"/></svg></button></span>
             <span class="stat-value" id="crRevenue">N/A</span>
-            <span class="stat-note tiny sub">After Apple's cut and tax</span>
+            <span class="stat-pop" role="tooltip" hidden>What MacroSnap received, after Apple's cut and tax.</span>
           </div>
           <div class="stat">
-            <span class="stat-label">Commission rate</span>
+            <span class="stat-head"><span class="stat-label">Commission rate</span><button class="stat-i" type="button" aria-expanded="false" aria-label="What Commission rate means"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4" stroke-linecap="round"/><circle cx="12" cy="8.2" r=".9" fill="currentColor" stroke="none"/></svg></button></span>
             <span class="stat-value" id="crRate">N/A</span>
-            <span class="stat-note tiny sub">Your cut of that revenue</span>
+            <span class="stat-pop" role="tooltip" hidden>Your cut of that revenue. Set per creator, so ask us if you think it is wrong.</span>
           </div>
           <div class="stat">
-            <span class="stat-label">Earnings</span>
+            <span class="stat-head"><span class="stat-label">Earnings</span><button class="stat-i" type="button" aria-expanded="false" aria-label="What Earnings means"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4" stroke-linecap="round"/><circle cx="12" cy="8.2" r=".9" fill="currentColor" stroke="none"/></svg></button></span>
             <span class="stat-value" id="crEarned">N/A</span>
-            <span class="stat-note tiny sub">Paid out monthly</span>
+            <span class="stat-pop" role="tooltip" hidden>Your commission so far. Paid out monthly once you request it.</span>
           </div>
         </div>
 
@@ -200,6 +200,75 @@
 
  </section>
 </main>
+
+<!-- ══════════════════ FIRST-LAUNCH TUTORIAL ══════════════════
+     Shown once per browser, on a creator's first visit. -->
+<div class="tour" id="crTour" hidden>
+  <div class="tour-veil" id="crTourVeil"></div>
+  <div class="tour-card" role="dialog" aria-modal="true" aria-labelledby="crTourTitle">
+
+    <div class="tour-step" id="crTourStep1">
+      <span class="tour-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 4l9 6.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>
+      </span>
+      <h2 id="crTourTitle">Welcome to the MacroSnap Creator Dashboard</h2>
+      <p>This is your source of information and tools.</p>
+    </div>
+
+    <div class="tour-step" id="crTourStep2" hidden>
+      <h2>How to submit your video</h2>
+      <ol class="tour-list">
+        <li>
+          <span class="tour-n">1</span>
+          <span>
+            <b>Set the posted at date</b>
+            Posting date is cross-checked against various data sources, do not
+            falsely manipulate the date. Manipulation can result in the video
+            being disqualified.
+          </span>
+        </li>
+        <li>
+          <span class="tour-n">2</span>
+          <span>
+            <b>Set the platform</b>
+            If you posted the same video multiple times, you will have to
+            submit it again.
+          </span>
+        </li>
+        <li>
+          <span class="tour-n">3</span>
+          <span>
+            <b>Paste the video link, and submit</b>
+            The link to the post itself. Your video appears on the left of the
+            rail straight away.
+          </span>
+        </li>
+      </ol>
+      <p class="tour-warn">
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5"/><circle cx="12" cy="16.2" r=".9" fill="currentColor" stroke="none"/></svg>
+        <span>Submit the video on the creator dashboard as soon as it is posted,
+        failure to do so can result in manipulation which can result in
+        disqualification. Views are counted for
+        <b id="crTourWindow">1 day</b> from when you posted, not from when you
+        submitted.</span>
+      </p>
+    </div>
+
+    <div class="tour-foot">
+      <span class="tour-dots" aria-hidden="true">
+        <span class="tour-dot is-on" id="crTourDot1"></span>
+        <span class="tour-dot" id="crTourDot2"></span>
+      </span>
+      <span class="tiny sub" id="crTourCount">Step 1 of 2</span>
+      <span class="tour-spacer"></span>
+      <button class="tour-ghost" id="crTourBack" type="button" hidden>Back</button>
+      <button class="tour-ghost" id="crTourSkip" type="button">Skip</button>
+      <button class="btn btn-cta" id="crTourNext" type="button">Next</button>
+    </div>
+
+  </div>
+</div>
+
 
 <!-- ══════════════════ FOOTER ══════════════════ -->
 <footer class="footer">
