@@ -304,9 +304,9 @@
   function noteFor(v, st) {
     if (v.status === "rejected") return v.reject_reason || "Does not meet clause 3.3";
     if (v.status === "accepted") return "Cleared to your balance";
-    // Nothing while the window is still open: a countdown there told the
-    // creator nothing they could act on.
-    if (v.window_closes_at && Date.now() < new Date(v.window_closes_at).getTime()) return "";
+    // Nothing while there is no count yet: the label above the spinner is
+    // already the countdown, and saying it twice on one card is noise.
+    if (v.views === null || v.views === undefined) return "";
     return "Decision due " + until(v.review_ends_at);
   }
 
@@ -321,6 +321,22 @@
     var d = new Date(iso);
     if (isNaN(d.getTime())) return "";
     return d.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+  }
+
+  // How long is left of the review period. Deliberately coarse: a ticking
+  // clock on a two-day deadline invites arguments about minutes, and it is
+  // only redrawn on load anyway.
+  function timeLeft(iso) {
+    if (!iso) return "";
+    var ms = new Date(iso).getTime() - Date.now();
+    if (isNaN(ms)) return "";
+    // Past the deadline the video is accepted by default under clause 4.2,
+    // so "due now" is the honest read rather than "overdue".
+    if (ms <= 0) return "Due now";
+    if (ms < 3600000) return "Under an hour left";
+    var hours = Math.round(ms / 3600000);
+    if (hours < 36) return hours + (hours === 1 ? " hour left" : " hours left");
+    return Math.round(hours / 24) + " days left";
   }
 
   function capitalise(t) {
@@ -370,11 +386,18 @@
     screen.appendChild(plat);
 
     var card = el("div", "vid-card");
-    card.appendChild(el("span", "vid-card-label", hasRate() ? "Earnings" : "Views"));
 
     // views === null means NOT LOOKED UP YET. It is never zero, and must
     // never render as "0", which the creator would read as "nobody watched".
     var counted = v.views !== null && v.views !== undefined;
+
+    // While the spinner is up there is no figure for the label to name,
+    // so the space carries the thing the creator actually wants to know:
+    // how long until they get an answer.
+    var waiting = counted ? "" : timeLeft(v.review_ends_at);
+    var label = el("span", "vid-card-label", waiting || (hasRate() ? "Earnings" : "Views"));
+    if (waiting) label.classList.add("vid-card-label-wait");
+    card.appendChild(label);
     if (counted && hasRate()) {
       // An accepted or rejected video has a frozen figure on the row; use
       // that, never a recomputation, because it is what was actually paid.
