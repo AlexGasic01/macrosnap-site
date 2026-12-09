@@ -542,7 +542,7 @@
     return videosCall({ token: token, action: "refresh" })
       .then(function (data) {
         if (data.rate_per_1k !== undefined) ratePer1k = data.rate_per_1k;
-        setTourWindow(data.view_window_days);
+        setTourWindow(data.view_window_days, data.review_days);
         renderVideos(data.videos || []);
       })
       ["catch"](function () { /* the painted list stands */ });
@@ -552,7 +552,7 @@
     return videosCall({ token: token, action: "list" })
       .then(function (data) {
         if (data.rate_per_1k !== undefined) ratePer1k = data.rate_per_1k;
-        setTourWindow(data.view_window_days);
+        setTourWindow(data.view_window_days, data.review_days);
         var list = data.videos || [];
         renderVideos(list);
 
@@ -812,17 +812,21 @@
     try { localStorage.setItem(TOUR_KEY, "1"); } catch (e) {}
   }
 
-  // The counting window is per-creator, so the tutorial quotes theirs.
-  // It arrives with the video list, which may land after the tutorial has
-  // opened, so this updates it in place.
-  function setTourWindow(days) {
-    var n = parseInt(days, 10);
-    if (!isFinite(n) || n < 1) return;
-    var text = n + (n === 1 ? " day" : " days");
-    setText("crTourWindow", text);
-    // The same figure under the rail. Taken from the terms rather than
-    // from a video, so it is right for a creator who has submitted none.
-    setText("crVidWindow", text);
+  function days(n) {
+    var d = parseInt(n, 10);
+    return isFinite(d) && d >= 1 ? d + (d === 1 ? " day" : " days") : "";
+  }
+
+  // Both periods are per-creator, so every place that quotes them reads
+  // the creator's own terms. They arrive with the video list, which may
+  // land after the tutorial has opened, so this updates them in place.
+  // Taken from the terms rather than from a video, so they are right for
+  // a creator who has submitted none.
+  function setTourWindow(windowDays, reviewDays) {
+    var w = days(windowDays);
+    if (w) { setText("crTourWindow", w); setText("crVidWindow", w); }
+    var r = days(reviewDays);
+    if (r) setText("crVidReview", r);
   }
 
   function paintTour() {
