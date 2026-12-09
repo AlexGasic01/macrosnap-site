@@ -602,17 +602,22 @@
       btn.classList.add("is-spinning");
       btn.disabled = true;
 
-      showSkeletons(3);
-      // Neither call is allowed to take the other down, and the button
-      // comes back whatever happened.
-      var stats = loadStats(currentToken).then(function (row) {
-        if (!row) return;
-        paint(row);
-        paintPayouts(row);
-      })["catch"](function () {});
-      var vids = loadVideos(currentToken)["catch"](function () {});
-
-      Promise.all([stats, vids]).then(function () {
+      // The cards leave before the skeletons arrive, running the entry
+      // animation backwards, so a refresh reads as a replacement rather
+      // than a flicker. The calls wait on it: a quarter of a second on a
+      // button the creator pressed themselves is not a wait.
+      fadeOutCards().then(function () {
+        showSkeletons(3);
+        // Neither call is allowed to take the other down, and the button
+        // comes back whatever happened.
+        var stats = loadStats(currentToken).then(function (row) {
+          if (!row) return;
+          paint(row);
+          paintPayouts(row);
+        })["catch"](function () {});
+        var vids = loadVideos(currentToken)["catch"](function () {});
+        return Promise.all([stats, vids]);
+      }).then(function () {
         busy = false;
         btn.classList.remove("is-spinning");
         btn.disabled = false;
@@ -958,6 +963,35 @@
     // The submit slot lives in the markup and must survive a redraw.
     var old = vidRail.querySelectorAll(".vid:not(.vid-next)");
     for (var i = 0; i < old.length; i++) old[i].remove();
+  }
+
+  function reducedMotion() {
+    return !!(window.matchMedia &&
+              window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  }
+
+  // The entry animation in reverse, unwinding from the right so the rail
+  // empties the way it filled. Resolves once the last card has gone, which
+  // is when the skeletons can take their place.
+  function fadeOutCards() {
+    var cards = vidRail
+      ? [].slice.call(vidRail.querySelectorAll(".vid:not(.vid-next)"))
+      : [];
+    if (!cards.length) return Promise.resolve();
+
+    var reduce = reducedMotion();
+    var step = reduce ? 0 : 40;
+    var last = 0;
+    cards.forEach(function (c, i) {
+      var delay = Math.min(cards.length - 1 - i, 7) * step;
+      if (delay > last) last = delay;
+      c.classList.remove("vid-in");
+      c.style.setProperty("--out", delay + "ms");
+      c.classList.add("vid-out");
+    });
+    return new Promise(function (done) {
+      setTimeout(done, last + (reduce ? 130 : 240));
+    });
   }
 
   // `n` cards' worth of placeholder. Three is a guess at the count, which
