@@ -323,20 +323,51 @@
     return d.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
   }
 
-  // How long is left of the review period. Deliberately coarse: a ticking
-  // clock on a two-day deadline invites arguments about minutes, and it is
-  // only redrawn on load anyway.
-  function timeLeft(iso) {
-    if (!iso) return "";
-    var ms = new Date(iso).getTime() - Date.now();
-    if (isNaN(ms)) return "";
+  function pad2(n) { return n < 10 ? "0" + n : String(n); }
+
+  // d/h/m/s, dropping leading units once they are spent so the label stays
+  // short on a narrow card: "2d 04h 11m 09s" becomes "11m 09s" at the end.
+  function clock(ms) {
+    var t = Math.floor(ms / 1000);
+    var d = Math.floor(t / 86400); t -= d * 86400;
+    var h = Math.floor(t / 3600);  t -= h * 3600;
+    var m = Math.floor(t / 60);    t -= m * 60;
+    if (d > 0) return d + "d " + pad2(h) + "h " + pad2(m) + "m " + pad2(t) + "s";
+    if (h > 0) return h + "h " + pad2(m) + "m " + pad2(t) + "s";
+    return m + "m " + pad2(t) + "s";
+  }
+
+  // A card with no count yet is in one of two phases. While the counting
+  // window is open there is nothing to count down to that the creator can
+  // act on, so it simply says Counting; once it closes, the clock runs on
+  // the review deadline.
+  function paintPendingLabel(node) {
+    var closes = Date.parse(node.getAttribute("data-window-ends") || "");
+    var ends   = Date.parse(node.getAttribute("data-review-ends") || "");
+    var now = Date.now();
+
+    if (!isNaN(closes) && now < closes) { node.textContent = "Counting"; return; }
+    if (isNaN(ends)) { node.textContent = "In review"; return; }
     // Past the deadline the video is accepted by default under clause 4.2,
     // so "due now" is the honest read rather than "overdue".
-    if (ms <= 0) return "Due now";
-    if (ms < 3600000) return "Under an hour left";
-    var hours = Math.round(ms / 3600000);
-    if (hours < 36) return hours + (hours === 1 ? " hour left" : " hours left");
-    return Math.round(hours / 24) + " days left";
+    node.textContent = now >= ends ? "Due now" : clock(ends - now);
+  }
+
+  // One timer for the whole rail, reading the DOM each second, so cards
+  // being redrawn can never leave a stray interval behind.
+  var ticker = null;
+  function syncTicker() {
+    var nodes = document.querySelectorAll(".vid-card-label-wait");
+    if (!nodes.length) {
+      if (ticker) { clearInterval(ticker); ticker = null; }
+      return;
+    }
+    if (ticker) return;
+    ticker = setInterval(function () {
+      var live = document.querySelectorAll(".vid-card-label-wait");
+      if (!live.length) { clearInterval(ticker); ticker = null; return; }
+      for (var i = 0; i < live.length; i++) paintPendingLabel(live[i]);
+    }, 1000);
   }
 
   function capitalise(t) {
@@ -394,9 +425,15 @@
     // While the spinner is up there is no figure for the label to name,
     // so the space carries the thing the creator actually wants to know:
     // how long until they get an answer.
-    var waiting = counted ? "" : timeLeft(v.review_ends_at);
-    var label = el("span", "vid-card-label", waiting || (hasRate() ? "Earnings" : "Views"));
-    if (waiting) label.classList.add("vid-card-label-wait");
+    var label = el("span", "vid-card-label");
+    if (counted) {
+      label.textContent = hasRate() ? "Earnings" : "Views";
+    } else {
+      label.classList.add("vid-card-label-wait");
+      label.setAttribute("data-window-ends", v.window_closes_at || "");
+      label.setAttribute("data-review-ends", v.review_ends_at || "");
+      paintPendingLabel(label);
+    }
     card.appendChild(label);
     if (counted && hasRate()) {
       // An accepted or rejected video has a frozen figure on the row; use
@@ -480,6 +517,7 @@
     // The list arrives newest first, so the oldest is number 1.
     var total = list.length;
     list.forEach(function (v, i) { vidRail.appendChild(videoCard(v, total - i)); });
+    syncTicker();
 
 
   }
