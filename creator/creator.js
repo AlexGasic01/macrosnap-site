@@ -293,12 +293,17 @@
 
   // status, as the creator should read it. 'pending' is two different
   // things depending on whether the counting window has closed.
+  function counting(v) {
+    return !!v.window_closes_at && Date.now() < new Date(v.window_closes_at).getTime();
+  }
+
   function statusOf(v) {
     if (v.status === "accepted") return { label: "Accepted", tone: "ok" };
     if (v.status === "rejected") return { label: "Rejected", tone: "no" };
-    // Counting and reviewing are one state to a creator: we are looking
-    // at it. Only the decision changes the label.
-    return { label: "In Review", tone: "wait" };
+    // Two phases before a decision, and the creator should know which:
+    // views are still being counted, or counting is done and we are
+    // deciding. The label above the spinner clocks whichever is running.
+    return { label: counting(v) ? "In Counting" : "In Review", tone: "wait" };
   }
 
   function noteFor(v, st) {
@@ -337,20 +342,24 @@
     return m + "m " + pad2(t) + "s";
   }
 
-  // A card with no count yet is in one of two phases. While the counting
-  // window is open there is nothing to count down to that the creator can
-  // act on, so it simply says Counting; once it closes, the clock runs on
-  // the review deadline.
+  // The label clocks whichever deadline is currently running: the counting
+  // window first, then the review. The pill beside it is repainted from the
+  // same tick, so the phase and its clock can never disagree, and the
+  // changeover happens on its own without a reload.
   function paintPendingLabel(node) {
     var closes = Date.parse(node.getAttribute("data-window-ends") || "");
     var ends   = Date.parse(node.getAttribute("data-review-ends") || "");
     var now = Date.now();
+    var inCount = !isNaN(closes) && now < closes;
+    var target = inCount ? closes : ends;
 
-    if (!isNaN(closes) && now < closes) { node.textContent = "Counting"; return; }
-    if (isNaN(ends)) { node.textContent = "In review"; return; }
-    // Past the deadline the video is accepted by default under clause 4.2,
-    // so "due now" is the honest read rather than "overdue".
-    node.textContent = now >= ends ? "Due now" : clock(ends - now);
+    // Past the review deadline the video is accepted by default under
+    // clause 4.2, so "due now" is the honest read rather than "overdue".
+    node.textContent = isNaN(target) ? "" : (now >= target ? "Due now" : clock(target - now));
+
+    var card = node.parentNode;
+    var pill = card && card.querySelector(".vid-pill");
+    if (pill) pill.textContent = inCount ? "In Counting" : "In Review";
   }
 
   // One timer for the whole rail, reading the DOM each second, so cards
