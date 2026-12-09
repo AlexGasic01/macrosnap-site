@@ -1090,3 +1090,34 @@ img.shot { width: 100%; height: 100%; object-fit: cover; object-position: top ce
   .payout-table th, .payout-table td { padding: 11px 13px; font-size: 13px; }
   .payout-ref { max-width: 120px; }
 }
+
+/* ── Available balance: tap to split by source ── */
+.stat-cycle {
+  background: none; border: none; text-align: left; cursor: pointer;
+  /* Only font-family is inherited. A `font:` or `color:` shorthand here
+     would beat .stat-value (same specificity, declared later) and shrink
+     the figure to body size, so the size, weight and colour are left to it.
+     The padding/margin pair grows the tap target to 44px without
+     moving the figure, so a thumb has something to land on. */
+  font-family: inherit;
+  padding: 10px 12px; margin: -10px -12px;
+  align-self: flex-start;
+}
+.stat-cycle:hover { color: var(--accent); }
+.stat-cycle:focus-visible {
+  outline: 2px solid var(--accent-line); outline-offset: 3px; border-radius: 6px;
+}
+.stat-dots { display: flex; gap: 5px; margin-top: 8px; }
+.stat-dot {
+  width: 5px; height: 5px; border-radius: 50%;
+  background: rgba(255, 255, 255, 0.22);
+}
+.stat-dot.is-on { background: var(--accent); }
+.stat-hint {
+  margin-top: 5px; line-height: 1.4;
+  /* Two lines are always reserved: the hint text differs per view, and
+     without this the tile would grow or shrink on every tap. */
+  min-height: 2.8em;
+}
+/* The cycling label stays on one line for the same reason. */
+.stat-head:has(+ .stat-cycle) .stat-label { white-space: nowrap; }

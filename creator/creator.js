@@ -195,7 +195,7 @@
     // had made. Both fall back to the old field if an older deploy of the
     // endpoint is still answering.
     setText("crEarned", money(pick(row.lifetime_usd, row.commission_usd)));
-    setText("crAvailable", money(pick(row.available_usd, row.commission_usd)));
+    setupAvailable(row);
 
     setText("crLastInput", when(row.last_input_at));
     setText("crLastPurchase", when(row.last_purchase_at));
@@ -209,6 +209,85 @@
     setPayoutLink(row);
     show("dash");
   }
+
+  /* ── Available balance, split by where it came from ──────
+     A payout is one amount and does not say which earnings it settled,
+     so the only split that needs no extra data is pro rata to the two
+     lifetime streams. The remainder goes to the second share, which
+     keeps the two adding back to the total however the rounding lands.
+     This is a breakdown of ONE balance, not two separate pots, and the
+     popup says so. */
+
+  // Short labels so the tile keeps one line and the grid does not reflow on
+  // each tap. The spoken label below is the long form, and the hint line
+  // under the figure says which balance the split belongs to.
+  var AVAIL_VIEWS = [
+    { key: "total",      label: "Available balance", say: "Available balance" },
+    { key: "commission", label: "From commission",   say: "Available from commission" },
+    { key: "views",      label: "From views",        say: "Available from views" }
+  ];
+  var availAt = 0, availRow = null;
+
+  function splitAvailable(row) {
+    var available = Number(pick(row.available_usd, row.commission_usd)) || 0;
+    var fromCommission = Number(row.commission_usd) || 0;
+    var fromVideos = Number(row.video_usd) || 0;
+    var lifetime = fromCommission + fromVideos;
+
+    if (lifetime <= 0 || available <= 0) {
+      return { total: available, commission: 0, views: 0 };
+    }
+    var c = Math.round(available * (fromCommission / lifetime) * 100) / 100;
+    return {
+      total: available,
+      commission: c,
+      views: Math.round((available - c) * 100) / 100
+    };
+  }
+
+  function paintAvailable() {
+    if (!availRow) return;
+    var parts = splitAvailable(availRow);
+    var view = AVAIL_VIEWS[availAt];
+    var value = view.key === "total" ? parts.total
+              : view.key === "commission" ? parts.commission : parts.views;
+
+    setText("crAvailable", money(value));
+    setText("crAvailableLabel", view.label);
+
+    var btn = document.getElementById("crAvailable");
+    if (btn) {
+      btn.setAttribute("aria-label",
+        (view.say || view.label) + ": " + money(value) +
+        ". Tap to see the next breakdown.");
+    }
+    var dots = document.getElementById("crAvailableDots");
+    if (dots) {
+      var all = dots.querySelectorAll(".stat-dot");
+      for (var i = 0; i < all.length; i++) all[i].classList.toggle("is-on", i === availAt);
+    }
+    var hint = document.getElementById("crAvailableHint");
+    if (hint) {
+      hint.textContent = view.key === "total"
+        ? "Tap to split by source"
+        : "Part of your " + money(parts.total) + " balance";
+    }
+  }
+
+  function setupAvailable(row) {
+    availRow = row;
+    availAt = 0;
+    paintAvailable();
+  }
+
+  (function wireAvailable() {
+    var btn = document.getElementById("crAvailable");
+    if (!btn) return;
+    btn.addEventListener("click", function () {
+      availAt = (availAt + 1) % AVAIL_VIEWS.length;
+      paintAvailable();
+    });
+  })();
 
   function paintPayouts(row) {
     var list = (row && row.payouts) || [];
