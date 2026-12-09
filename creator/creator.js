@@ -128,11 +128,14 @@
   // as "20%", 17.5 keeps its half.
   // A per-view rate reads better without the trailing cents when it is a
   // whole number: "$1/1000 views", not "$1.00/1000 views".
+  function trimCents(v) {
+    var n = Math.round(Number(v) * 100) / 100;
+    return n % 1 === 0 ? String(n) : n.toFixed(2);
+  }
+
   function perView(v) {
     if (typeof v !== "number" || !isFinite(v)) return "N/A";
-    var n = Math.round(v * 100) / 100;
-    return "$" + (n % 1 === 0 ? String(n)
-                              : n.toFixed(2)) + "/1000 views";
+    return "$" + trimCents(v) + "/1000 views";
   }
 
   function rate(v) {
@@ -370,66 +373,56 @@
   // there once the real rate turned up.
   var rateShown = null, rateRow = null, ratePicked = false;
 
-  function rateOptions() {
-    var out = [];
-    if (hasRate()) out.push("view");
-    // 0% is a real answer for a creator who is not on commission, but it
-    // is only worth offering when they have no view rate either.
-    if (Number(rateRow && rateRow.commission_pct) > 0 || !out.length) out.push("commission");
-    return out;
-  }
+  // Both are always on the menu, the way the balance tile offers all
+  // three. A rate the creator is not on reads "N/A", which is an answer.
+  var RATE_VIEWS = ["view", "commission"];
 
-  function defaultRate(options) {
+  function defaultRate() {
     // The signed pay model decides, and the figures decide when the
     // agreement does not say. "hybrid" earns both ways, and the videos
     // are the part the creator acts on, so it leads on the view rate.
     var want = payModel === "affiliate" ? "commission"
              : (payModel === "view" || payModel === "hybrid") ? "view"
              : (hasRate() ? "view" : "commission");
-    return options.indexOf(want) >= 0 ? want : options[0];
+    return want;
   }
 
   function paintRate() {
     if (!rateRow) return;
-    var options = rateOptions();
-    if (!ratePicked || options.indexOf(rateShown) < 0) rateShown = defaultRate(options);
-
+    if (!ratePicked) rateShown = defaultRate();
     var view = rateShown === "view";
-    setText("crRate", view ? perView(ratePer1k) : rate(rateRow.commission_pct));
+
+    var btn = document.getElementById("crRate");
+    if (btn) {
+      btn.textContent = "";
+      if (view && hasRate()) {
+        // Two parts, not one string: "/1000 views" at full size is three
+        // lines in a tile this wide. The unit rides alongside at label
+        // size so the whole rate stays on one line.
+        btn.appendChild(el("span", null, "$" + trimCents(ratePer1k)));
+        btn.appendChild(el("span", "stat-unit", "/1000 views"));
+      } else {
+        btn.textContent = view ? "N/A" : rate(rateRow.commission_pct);
+      }
+      btn.setAttribute("aria-label",
+        (view ? "View rate: " + perView(ratePer1k)
+              : "Commission rate: " + rate(rateRow.commission_pct)) +
+        ". Tap to see the other rate.");
+    }
     setText("crRateLabel", view ? "View rate" : "Commission rate");
 
-    // Only a creator paid both ways gets a menu.
-    var many = options.length > 1;
-    var btn = document.getElementById("crRate");
-    var caret = document.getElementById("crRateCaret");
-    var menu = document.getElementById("crRateMenu");
-    // The caret is an <svg>, and `hidden` is an HTMLElement property, not
-    // an SVGElement one: assigning to it sets a JS field and leaves the
-    // attribute, and the caret stays invisible. The attribute is the API.
-    if (caret) {
-      if (many) caret.removeAttribute("hidden");
-      else caret.setAttribute("hidden", "");
-    }
-    if (btn) {
-      if (many) btn.setAttribute("aria-haspopup", "menu");
-      else btn.removeAttribute("aria-haspopup");
-      btn.setAttribute("aria-label", (view ? "View rate: " + perView(ratePer1k)
-                                           : "Commission rate: " + rate(rateRow.commission_pct)) +
-        (many ? ". Tap to see the other rate." : ""));
-    }
     var pop = document.getElementById("crRatePop");
     if (pop) {
       pop.textContent = view
         ? "What you're paid per 1,000 views on a video we accept."
         : "The % you make off every sale with your code.";
     }
+    var menu = document.getElementById("crRateMenu");
     if (menu) {
-      if (!many) menu.hidden = true;
       var items = menu.querySelectorAll(".stat-menu-item");
       for (var i = 0; i < items.length; i++) {
-        var key = items[i].getAttribute("data-rate");
-        items[i].hidden = options.indexOf(key) < 0;
-        items[i].setAttribute("aria-checked", key === rateShown ? "true" : "false");
+        items[i].setAttribute("aria-checked",
+          items[i].getAttribute("data-rate") === rateShown ? "true" : "false");
       }
     }
   }
@@ -997,7 +990,15 @@
 
     // The list arrives newest first, so the oldest is number 1.
     var total = list.length;
-    list.forEach(function (v, i) { vidRail.appendChild(videoCard(v, total - i)); });
+    list.forEach(function (v, i) {
+      var card = videoCard(v, total - i);
+      // A short stagger from the left, so the rail arrives as a sequence
+      // rather than all at once where the skeletons were. Capped, because
+      // a creator with twenty videos should not wait on the twentieth.
+      card.classList.add("vid-in");
+      card.style.setProperty("--in", Math.min(i, 7) * 55 + "ms");
+      vidRail.appendChild(card);
+    });
     syncTicker();
 
 

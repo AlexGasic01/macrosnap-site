@@ -656,12 +656,25 @@ img.shot { width: 100%; height: 100%; object-fit: cover; object-position: top ce
   border-radius: 16px; padding: 22px 24px;
   display: flex; flex-direction: column; gap: 6px;
 }
-.stat-label { font-size: 12.5px; font-weight: 600; letter-spacing: -0.1px; color: var(--body); }
+.stat-label {
+  font-size: 12.5px; font-weight: 600; letter-spacing: -0.1px; color: var(--body);
+  /* One line, so tiles in a row keep their figures on the same baseline. */
+  white-space: nowrap;
+}
 /* Narrower tiles than the 4-up version, so the money values need to come
    down a little or "$1,234.56" overhangs its card. */
 .stat-value {
   font-size: 29px; font-weight: 600; letter-spacing: -1.2px;
   line-height: 1.15; color: var(--text);
+  /* A figure is one line. Four-figure balances and the per-view rate both
+     wrapped once the caret and the tap padding took their share. */
+  white-space: nowrap;
+}
+/* The unit beside a rate: "/1000 views" alongside "$0.50", at label size
+   so the pair reads as one figure and still fits the tile. */
+.stat-unit {
+  font-size: 12.5px; font-weight: 600; letter-spacing: -0.1px;
+  color: var(--body); margin-left: 3px;
 }
 .stat-note { line-height: 1.5; }
 
@@ -712,6 +725,14 @@ img.shot { width: 100%; height: 100%; object-fit: cover; object-position: top ce
   .include { grid-template-columns: 1fr; gap: 40px; justify-items: center; }
   .include-cards { width: 100%; max-width: 560px; }
   .stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* Two columns stop paying their way around here: the tile is down to
+   ~150px, and a label like "Lifetime earnings" next to its info button no
+   longer fits the width, never mind a four-figure balance. One column per
+   row is taller but every figure reads on one line. */
+@media (max-width: 430px) {
+  .stat-grid { grid-template-columns: minmax(0, 1fr); }
 }
 
 @media (max-width: 767px) {
@@ -870,6 +891,23 @@ img.shot { width: 100%; height: 100%; object-fit: cover; object-position: top ce
 .vid-skel .vid-foot { opacity: .75; }
 @media (prefers-reduced-motion: reduce) {
   .vid-skel-line, .vid-skel-chip { animation-duration: 4s; }
+}
+
+/* Cards arriving where the skeletons were. Small rise, slight scale, no
+   bounce: the rail should settle rather than announce itself. */
+@keyframes vid-in {
+  from { opacity: 0; transform: translateY(9px) scale(.985); }
+  to   { opacity: 1; transform: none; }
+}
+.vid-in {
+  animation: vid-in .34s cubic-bezier(.22, .68, .35, 1) both;
+  animation-delay: var(--in, 0ms);
+}
+/* The animation still runs, so a card never stays invisible, but it is a
+   fade with nothing moving. */
+@media (prefers-reduced-motion: reduce) {
+  .vid-in { animation: vid-in-fade .2s linear both; }
+  @keyframes vid-in-fade { from { opacity: 0; } to { opacity: 1; } }
 }
 
 .vid-pill {
@@ -1214,6 +1252,4 @@ img.shot { width: 100%; height: 100%; object-fit: cover; object-position: top ce
   transform: rotate(-45deg) translateY(-2px);
 }
 
-/* The label stays on one line so the tile does not reflow when the
-   chosen source changes. */
-.stat-head:has(+ .stat-pick) .stat-label { white-space: nowrap; }
+
