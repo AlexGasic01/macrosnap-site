@@ -40,7 +40,9 @@
 
   <!-- ══════════ LOADING ══════════ -->
   <div class="section creator-centre" id="crLoading">
-    <span class="tiny sub">Loading your numbers…</span>
+    <!-- role/aria-label rather than visible text: the ring says "loading"
+         on screen, and this is what says it to a screen reader. -->
+    <span class="cr-load" role="status" aria-label="Loading your dashboard"></span>
   </div>
 
   <!-- ══════════ DASHBOARD ══════════ -->

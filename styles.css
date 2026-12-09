@@ -585,6 +585,17 @@ img.shot { width: 100%; height: 100%; object-fit: cover; object-position: top ce
   display: flex; align-items: center; justify-content: center;
   min-height: 62vh;
 }
+
+/* The page's own loading ring. Same build as the one on a video card
+   waiting for its count, a size up because it stands alone on the page. */
+@keyframes cr-load-spin { to { transform: rotate(360deg); } }
+.cr-load {
+  display: block; width: 34px; height: 34px; border-radius: 50%;
+  border: 3px solid rgba(255, 255, 255, 0.13);
+  border-top-color: var(--accent);
+  animation: cr-load-spin 1.5s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) { .cr-load { animation-duration: 7s; } }
 .creator-gate { max-width: 420px; width: 100%; text-align: center; }
 .creator-gate .icon { color: var(--accent); margin-left: auto; margin-right: auto; }
 .creator-gate p { font-size: 14px; }
