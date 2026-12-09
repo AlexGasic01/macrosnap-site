@@ -126,6 +126,15 @@
 
   // Trailing .0 reads like false precision on a rate set by hand: 20 shows
   // as "20%", 17.5 keeps its half.
+  // A per-view rate reads better without the trailing cents when it is a
+  // whole number: "$1/1000 views", not "$1.00/1000 views".
+  function perView(v) {
+    if (typeof v !== "number" || !isFinite(v)) return "N/A";
+    var n = Math.round(v * 100) / 100;
+    return "$" + (n % 1 === 0 ? String(n)
+                              : n.toFixed(2)) + "/1000 views";
+  }
+
   function rate(v) {
     if (v === null || v === undefined) return "N/A";
     return String(Math.round(Number(v) * 10) / 10) + "%";
@@ -188,7 +197,7 @@
     setText("crPurchases", num(row.purchases));
     setText("crConversion", pct(row.conversion_pct));
     setText("crRevenue", money(row.net_revenue_usd));
-    setText("crRate", rate(row.commission_pct));
+    setupRate(row);
     // Lifetime is affiliate commission plus accepted video earnings, so a
     // creator paid per view sees their money. It used to read
     // commission_usd alone, which was $0.00 for them however much they
@@ -283,9 +292,12 @@
     paintAvailable();
   }
 
-  (function wireAvailable() {
-    var btn = document.getElementById("crAvailable");
-    var menu = document.getElementById("crAvailableMenu");
+  /* ── One picker, used by both tiles ──────────────────────
+     A figure that opens a small menu. `attr` is the data attribute the
+     menu items carry, and `onPick` is handed the chosen value. */
+  function wirePicker(btnId, menuId, attr, onPick) {
+    var btn = document.getElementById(btnId);
+    var menu = document.getElementById(menuId);
     if (!btn || !menu) return;
 
     var tile = btn.closest ? btn.closest(".stat") : null;
@@ -307,6 +319,8 @@
 
     btn.addEventListener("click", function (e) {
       e.stopPropagation();
+      // A tile with only one option left is not a picker any more.
+      if (btn.getAttribute("aria-haspopup") !== "menu") return;
       open(menu.hidden);
     });
 
@@ -314,15 +328,14 @@
       var item = e.target.closest ? e.target.closest(".stat-menu-item") : null;
       if (!item) return;
       e.stopPropagation();
-      availAt = availIndex(item.getAttribute("data-avail"));
-      paintAvailable();
+      onPick(item.getAttribute(attr));
       open(false);
       btn.focus();
     });
 
     // Arrow keys walk the menu, the way a menu is expected to behave.
     menu.addEventListener("keydown", function (e) {
-      var items = [].slice.call(menu.querySelectorAll(".stat-menu-item"));
+      var items = [].slice.call(menu.querySelectorAll(".stat-menu-item:not([hidden])"));
       var at = items.indexOf(document.activeElement);
       if (e.key === "ArrowDown" || e.key === "ArrowUp") {
         e.preventDefault();
@@ -338,7 +351,101 @@
     document.addEventListener("click", function (e) {
       if (!menu.hidden && !menu.contains(e.target) && e.target !== btn) open(false);
     });
-  })();
+  }
+
+  wirePicker("crAvailable", "crAvailableMenu", "data-avail", function (key) {
+    availAt = availIndex(key);
+    paintAvailable();
+  });
+
+  /* ── Rate tile: commission rate or view rate ─────────────
+     Which one leads is the creator's own pay model, so a creator paid
+     per view does not open their dashboard to "Commission rate 0%".
+     Where only one rate applies the tile is a plain figure, because a
+     menu of one is a menu that wastes a tap. */
+
+  // ratePicked tells a creator's own choice apart from the default. The
+  // stats call lands before the videos call, so the first paint runs with
+  // no view rate yet and would otherwise settle on commission and stay
+  // there once the real rate turned up.
+  var rateShown = null, rateRow = null, ratePicked = false;
+
+  function rateOptions() {
+    var out = [];
+    if (hasRate()) out.push("view");
+    // 0% is a real answer for a creator who is not on commission, but it
+    // is only worth offering when they have no view rate either.
+    if (Number(rateRow && rateRow.commission_pct) > 0 || !out.length) out.push("commission");
+    return out;
+  }
+
+  function defaultRate(options) {
+    // The signed pay model decides, and the figures decide when the
+    // agreement does not say. "hybrid" earns both ways, and the videos
+    // are the part the creator acts on, so it leads on the view rate.
+    var want = payModel === "affiliate" ? "commission"
+             : (payModel === "view" || payModel === "hybrid") ? "view"
+             : (hasRate() ? "view" : "commission");
+    return options.indexOf(want) >= 0 ? want : options[0];
+  }
+
+  function paintRate() {
+    if (!rateRow) return;
+    var options = rateOptions();
+    if (!ratePicked || options.indexOf(rateShown) < 0) rateShown = defaultRate(options);
+
+    var view = rateShown === "view";
+    setText("crRate", view ? perView(ratePer1k) : rate(rateRow.commission_pct));
+    setText("crRateLabel", view ? "View rate" : "Commission rate");
+
+    // Only a creator paid both ways gets a menu.
+    var many = options.length > 1;
+    var btn = document.getElementById("crRate");
+    var caret = document.getElementById("crRateCaret");
+    var menu = document.getElementById("crRateMenu");
+    // The caret is an <svg>, and `hidden` is an HTMLElement property, not
+    // an SVGElement one: assigning to it sets a JS field and leaves the
+    // attribute, and the caret stays invisible. The attribute is the API.
+    if (caret) {
+      if (many) caret.removeAttribute("hidden");
+      else caret.setAttribute("hidden", "");
+    }
+    if (btn) {
+      if (many) btn.setAttribute("aria-haspopup", "menu");
+      else btn.removeAttribute("aria-haspopup");
+      btn.setAttribute("aria-label", (view ? "View rate: " + perView(ratePer1k)
+                                           : "Commission rate: " + rate(rateRow.commission_pct)) +
+        (many ? ". Tap to see the other rate." : ""));
+    }
+    var pop = document.getElementById("crRatePop");
+    if (pop) {
+      pop.textContent = view
+        ? "What you're paid per 1,000 views on a video we accept."
+        : "The % you make off every sale with your code.";
+    }
+    if (menu) {
+      if (!many) menu.hidden = true;
+      var items = menu.querySelectorAll(".stat-menu-item");
+      for (var i = 0; i < items.length; i++) {
+        var key = items[i].getAttribute("data-rate");
+        items[i].hidden = options.indexOf(key) < 0;
+        items[i].setAttribute("aria-checked", key === rateShown ? "true" : "false");
+      }
+    }
+  }
+
+  function setupRate(row) {
+    rateRow = row;
+    rateShown = null;
+    ratePicked = false;
+    paintRate();
+  }
+
+  wirePicker("crRate", "crRateMenu", "data-rate", function (key) {
+    rateShown = key;
+    ratePicked = true;
+    paintRate();
+  });
 
   function paintPayouts(row) {
     var list = (row && row.payouts) || [];
@@ -459,6 +566,7 @@
       if (!tourSeen() && viewFromHash() === "dash") openTour();
       // Separate call, deliberately: a videos outage must not take the
       // stats dashboard down with it.
+      showSkeletons(3);
       loadVideos(token);
     })["catch"](function () {
       fail("Couldn't load your numbers",
@@ -484,12 +592,71 @@
     });
   }
 
+  /* ── Refresh ─────────────────────────────────────────────
+     Both calls again, the same two the page boots with. Guarded against
+     a second press while one is in flight, so a creator leaning on it
+     cannot stack up requests. */
+  (function wireRefresh() {
+    var btn = document.getElementById("crRefresh");
+    if (!btn) return;
+    var busy = false;
+
+    btn.addEventListener("click", function () {
+      if (busy || !currentToken) return;
+      busy = true;
+      btn.classList.add("is-spinning");
+      btn.disabled = true;
+
+      showSkeletons(3);
+      // Neither call is allowed to take the other down, and the button
+      // comes back whatever happened.
+      var stats = loadStats(currentToken).then(function (row) {
+        if (!row) return;
+        paint(row);
+        paintPayouts(row);
+      })["catch"](function () {});
+      var vids = loadVideos(currentToken)["catch"](function () {});
+
+      Promise.all([stats, vids]).then(function () {
+        busy = false;
+        btn.classList.remove("is-spinning");
+        btn.disabled = false;
+      });
+    });
+  })();
+
+  /* Signing out drops the token and the only way back is the emailed
+     link, so it asks first. Escape and the veil both mean "stay". */
   if (signOut) {
-    signOut.addEventListener("click", function () {
+    var bye = document.getElementById("crBye");
+    var byeGo = document.getElementById("crByeGo");
+    var byeNo = document.getElementById("crByeCancel");
+    var byeVeil = document.getElementById("crByeVeil");
+
+    function askBye(open) {
+      if (!bye) return;
+      bye.hidden = !open;
+      if (open && byeNo) byeNo.focus();
+      else signOut.focus();
+    }
+
+    function doSignOut() {
       forget();
       history.replaceState(null, "", window.location.pathname);
       fail("Signed out",
            "Open your dashboard link again to get back in.");
+    }
+
+    signOut.addEventListener("click", function () {
+      // No dialog in the markup is no reason to trap a creator in here.
+      if (!bye || !byeGo) return doSignOut();
+      askBye(true);
+    });
+    if (byeGo) byeGo.addEventListener("click", doSignOut);
+    if (byeNo) byeNo.addEventListener("click", function () { askBye(false); });
+    if (byeVeil) byeVeil.addEventListener("click", function () { askBye(false); });
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape" && bye && !bye.hidden) askBye(false);
     });
   }
 
@@ -512,6 +679,7 @@
   // running figure before a decision freezes one. null when they are not
   // paid per view, and the card then leads on views instead.
   var ratePer1k = null;
+  var payModel = null;
 
   function videosCall(payload) {
     return fetch(VIDEOS_ENDPOINT, {
@@ -764,12 +932,62 @@
     return wrap;
   }
 
-  function renderVideos(list) {
+  /* ── Skeletons ───────────────────────────────────────────
+     The rail is painted twice: once with the submit slot alone while the
+     list is in flight, then again with the cards. Without these the slot
+     sits by itself and reads as "you have no videos" until the answer
+     lands, which is the one thing it does not mean. */
+
+  function skeletonCard() {
+    var wrap = el("div", "vid vid-skel");
+    wrap.setAttribute("aria-hidden", "true");
+    var phone = el("div", "vid-phone");
+    var screen = el("div", "vid-screen");
+    screen.appendChild(el("span", "vid-skel-chip vid-skel-chip-l"));
+    screen.appendChild(el("span", "vid-skel-chip vid-skel-chip-r"));
+    var card = el("div", "vid-card");
+    card.appendChild(el("span", "vid-skel-line vid-skel-sm"));
+    card.appendChild(el("span", "vid-skel-line vid-skel-lg"));
+    card.appendChild(el("span", "vid-skel-line vid-skel-md"));
+    screen.appendChild(card);
+    phone.appendChild(screen);
+    wrap.appendChild(phone);
+    var foot = el("div", "vid-foot");
+    foot.appendChild(el("span", "vid-skel-line vid-skel-sm"));
+    wrap.appendChild(foot);
+    return wrap;
+  }
+
+  function clearCards() {
     if (!vidRail) return;
-    // Clear the CARDS only: the first child of the rail is the submit
-    // slot, which lives in the markup and must survive a redraw.
+    // The submit slot lives in the markup and must survive a redraw.
     var old = vidRail.querySelectorAll(".vid:not(.vid-next)");
     for (var i = 0; i < old.length; i++) old[i].remove();
+  }
+
+  // `n` cards' worth of placeholder. Three is a guess at the count, which
+  // is all it can be before the list arrives.
+  function showSkeletons(n) {
+    if (!vidRail) return;
+    clearCards();
+    if (vidEmpty) vidEmpty.hidden = true;
+    for (var i = 0; i < (n || 3); i++) vidRail.appendChild(skeletonCard());
+  }
+
+  // One card at the newest end, for a video just submitted. It stands in
+  // for the real card until the reloaded list replaces it.
+  function showSubmittedSkeleton() {
+    if (!vidRail) return;
+    if (vidEmpty) vidEmpty.hidden = true;
+    var slot = vidRail.querySelector(".vid-next");
+    var skel = skeletonCard();
+    if (slot && slot.nextSibling) vidRail.insertBefore(skel, slot.nextSibling);
+    else vidRail.appendChild(skel);
+  }
+
+  function renderVideos(list) {
+    if (!vidRail) return;
+    clearCards();
 
     if (!list.length) {
       if (vidEmpty) vidEmpty.hidden = false;
@@ -796,6 +1014,8 @@
     return videosCall({ token: token, action: "refresh" })
       .then(function (data) {
         if (data.rate_per_1k !== undefined) ratePer1k = data.rate_per_1k;
+        if (data.pay_model !== undefined) payModel = data.pay_model;
+        paintRate();
         setTourWindow(data.view_window_days, data.review_days);
         renderVideos(data.videos || []);
       })
@@ -806,6 +1026,10 @@
     return videosCall({ token: token, action: "list" })
       .then(function (data) {
         if (data.rate_per_1k !== undefined) ratePer1k = data.rate_per_1k;
+        if (data.pay_model !== undefined) payModel = data.pay_model;
+        // The stats call usually lands first and paints the tile from
+        // commission alone; this is where the view rate turns up.
+        paintRate();
         setTourWindow(data.view_window_days, data.review_days);
         var list = data.videos || [];
         renderVideos(list);
@@ -979,6 +1203,9 @@
           vidNote.className = "vid-note tiny vid-note-ok";
         }
         resetSlot();
+        // The card goes up now, not when the reloaded list arrives, so
+        // the video a creator just submitted is on screen immediately.
+        showSubmittedSkeleton();
         return loadVideos(currentToken);
       })["catch"](function (err) {
         if (vidNote) {
