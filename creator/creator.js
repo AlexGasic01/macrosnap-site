@@ -209,6 +209,8 @@
     setText("crEarned", money(pick(row.lifetime_usd, row.commission_usd)));
     setupAvailable(row);
 
+    // The "last used / last purchase" line is off the page for now.
+    // setText no-ops on a missing id, so these stand ready for its return.
     setText("crLastInput", when(row.last_input_at));
     setText("crLastPurchase", when(row.last_purchase_at));
 

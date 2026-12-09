@@ -154,10 +154,6 @@
           </div>
         </div>
 
-        <p class="tiny sub creator-meta fu" style="--d:.08s">
-          Last used <b id="crLastInput">never</b> · last purchase <b id="crLastPurchase">never</b>
-        </p>
-
         <!-- ══════════ VIDEOS ══════════ -->
         <!-- The heading is carried by aria-label rather than an <h2>: the
              rail is self-evident on screen, but a section still needs a
@@ -165,12 +161,6 @@
         <section class="vids fu" style="--d:.09s" aria-label="Your videos">
 
           <p class="vid-note tiny" id="crVidNote" role="status" aria-live="polite"></p>
-
-          <!-- The rule stays as a separator; the Newest/Oldest ends are
-               gone, so the rail speaks for itself. -->
-          <div class="vid-axis" aria-hidden="true">
-            <span class="vid-axis-line"></span>
-          </div>
 
           <!-- The rail. Its first child is the submit slot, sitting where
                the next video will go: one at a time is then a property of
