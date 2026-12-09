@@ -159,17 +159,17 @@
         </p>
 
         <!-- ══════════ VIDEOS ══════════ -->
-        <section class="vids fu" style="--d:.09s" aria-labelledby="crVidTitle">
-
-          <div class="vids-head">
-            <h2 id="crVidTitle">Your videos</h2>
-            <p class="tiny sub">Paste the link within 24 hours of posting. Newest on the left.</p>
-          </div>
+        <!-- The heading is carried by aria-label rather than an <h2>: the
+             rail is self-evident on screen, but a section still needs a
+             name for anyone navigating by landmark. -->
+        <section class="vids fu" style="--d:.09s" aria-label="Your videos">
 
           <p class="vid-note tiny" id="crVidNote" role="status" aria-live="polite"></p>
 
+          <!-- The rule stays as a separator; the Newest/Oldest ends are
+               gone, so the rail speaks for itself. -->
           <div class="vid-axis" aria-hidden="true">
-            <span class="tiny sub">Newest</span><span class="vid-axis-line"></span><span class="tiny sub">Oldest</span>
+            <span class="vid-axis-line"></span>
           </div>
 
           <!-- The rail. Its first child is the submit slot, sitting where
