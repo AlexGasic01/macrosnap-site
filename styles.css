@@ -808,6 +808,8 @@ img.shot { width: 100%; height: 100%; object-fit: cover; object-position: top ce
 .vid-card-label {
   font-size: 11px; letter-spacing: 0.9px; text-transform: uppercase; color: var(--body);
 }
+/* The countdown reads as live information rather than a column heading. */
+.vid-card-label-wait { color: #F0C87B; font-weight: 620; }
 .vid-card-n { font-size: 28px; font-weight: 700; letter-spacing: -0.7px; line-height: 1.1; }
 /* Not a zero: this video's count has not been looked up yet. A ring that
    turns, rather than a number, because there is no number to show. */
