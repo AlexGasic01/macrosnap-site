@@ -25,8 +25,13 @@
     <span class="wordmark">MacroSnap</span>
   </a>
   <span class="nav-divider" aria-hidden="true"></span>
-  <span class="nav-label">Creator dashboard</span>
+  <span class="nav-label" id="crNavLabel">Creator dashboard</span>
   <span class="nav-spacer"></span>
+  <!-- A view, not a second document: the dashboard token lives in the URL
+       fragment, and a real page navigation would leave it behind. The
+       fragment already carries params, so #t=...&view=payouts deep-links
+       and the back button works. -->
+  <a class="nav-link" id="crNavView" href="#view=payouts" hidden>Payouts</a>
   <a class="nav-link" href="../support/">Need help?</a>
  </div>
 </nav>
@@ -236,6 +241,59 @@
           Purchases count new customers only. Renewals aren't included. Numbers
           refresh when you reload. Something look wrong?
           <a href="../support/">Let us know</a>.
+        </p>
+
+      </div>
+    </section>
+  </div>
+
+  <!-- ══════════ PAYOUTS ══════════ -->
+  <div id="crPayouts" hidden>
+
+    <div class="page-head">
+      <div class="wrap">
+        <h1 class="fu" style="--d:.04s">Payout history</h1>
+        <p class="lead fu" style="--d:.1s">
+          Every payment we've sent you. Your balance drops when one goes out.
+        </p>
+      </div>
+    </div>
+
+    <section class="section">
+      <div class="wrap">
+
+        <div class="stat-grid fu" style="--d:.06s">
+          <div class="stat">
+            <span class="stat-head"><span class="stat-label">Paid to date</span></span>
+            <span class="stat-value" id="crPaidTotal">N/A</span>
+          </div>
+          <div class="stat">
+            <span class="stat-head"><span class="stat-label">Available now</span></span>
+            <span class="stat-value" id="crPaidAvailable">N/A</span>
+          </div>
+          <div class="stat">
+            <span class="stat-head"><span class="stat-label">Payments</span></span>
+            <span class="stat-value" id="crPaidCount">0</span>
+          </div>
+        </div>
+
+        <div class="payout-table-wrap fu" style="--d:.08s">
+          <table class="payout-table" id="crPayoutTable">
+            <caption class="visually-hidden">Payments sent to you, newest first</caption>
+            <thead>
+              <tr><th scope="col">Date</th><th scope="col">Amount</th><th scope="col">Method</th><th scope="col">Reference</th></tr>
+            </thead>
+            <tbody id="crPayoutRows"></tbody>
+          </table>
+        </div>
+
+        <p class="tiny sub payout-empty" id="crPayoutEmpty" hidden>
+          Nothing paid out yet. Once your balance is over your minimum, send a
+          request from the dashboard and payments will show up here.
+        </p>
+
+        <p class="tiny sub payout-foot fu" style="--d:.1s">
+          Something missing? <a href="../support/">Let us know</a> and we'll check it.
         </p>
 
       </div>

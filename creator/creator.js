@@ -26,9 +26,10 @@
   /* ── Elements ─────────────────────────────────────────── */
 
   var views = {
-    loading: document.getElementById("crLoading"),
-    dash:    document.getElementById("crDash"),
-    error:   document.getElementById("crError")
+    loading:  document.getElementById("crLoading"),
+    dash:     document.getElementById("crDash"),
+    payouts:  document.getElementById("crPayouts"),
+    error:    document.getElementById("crError")
   };
 
   var shareBtn  = document.getElementById("crShare");
@@ -66,6 +67,14 @@
     var viaParam = new URLSearchParams(raw).get("t");
     var token = viaParam || raw;
     return /^[a-f0-9]{32,128}$/i.test(token) ? token : "";
+  }
+
+  // The fragment carries the token AND which view to show, so a payout
+  // link can be shared and the back button works, without the token ever
+  // reaching a server log.
+  function viewFromHash() {
+    var raw = window.location.hash.replace(/^#/, "");
+    return new URLSearchParams(raw).get("view") === "payouts" ? "payouts" : "dash";
   }
 
   function remembered() {
@@ -201,6 +210,87 @@
     show("dash");
   }
 
+  function paintPayouts(row) {
+    var list = (row && row.payouts) || [];
+    setText("crPaidTotal", money(pick(row.paid_out_usd, 0)));
+    setText("crPaidAvailable", money(pick(row.available_usd, row.commission_usd)));
+    setText("crPaidCount", String(list.length));
+
+    var body = document.getElementById("crPayoutRows");
+    var empty = document.getElementById("crPayoutEmpty");
+    var table = document.getElementById("crPayoutTable");
+    if (!body) return;
+    body.textContent = "";
+
+    if (!list.length) {
+      if (empty) empty.hidden = false;
+      if (table) table.hidden = true;
+      return;
+    }
+    if (empty) empty.hidden = true;
+    if (table) table.hidden = false;
+
+    list.forEach(function (p) {
+      var tr = document.createElement("tr");
+      var when = p.paid_at ? new Date(p.paid_at) : null;
+
+      var d = document.createElement("td");
+      d.textContent = when && !isNaN(when.getTime())
+        ? when.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })
+        : "";
+      // The exact time as a tooltip: the date is what a creator checks
+      // against their bank, the timestamp is for when it is disputed.
+      if (when && !isNaN(when.getTime())) d.title = when.toLocaleString();
+      tr.appendChild(d);
+
+      var a = document.createElement("td");
+      a.className = "payout-amt";
+      a.textContent = money(p.amount_usd);
+      tr.appendChild(a);
+
+      var m = document.createElement("td");
+      m.textContent = p.method ? String(p.method) : "Not recorded";
+      tr.appendChild(m);
+
+      var r = document.createElement("td");
+      r.className = "payout-ref";
+      r.textContent = p.reference ? String(p.reference) : "";
+      tr.appendChild(r);
+
+      body.appendChild(tr);
+    });
+  }
+
+  // Switching views must carry the token through. Writing a bare
+  // "#view=payouts" drops it from the URL, and the page then depends
+  // entirely on localStorage, which a private window does not keep: the
+  // creator would be signed out by clicking a nav link and reloading.
+  // Only ever preserves a token that is already in the fragment; it never
+  // puts one there that was not.
+  function hashFor(view) {
+    var raw = window.location.hash.replace(/^#/, "");
+    var params = new URLSearchParams(raw);
+    var token = params.get("t");
+    if (!token && /^[a-f0-9]{32,128}$/i.test(raw)) token = raw;   // the #<token> form
+    var out = new URLSearchParams();
+    if (token) out.set("t", token);
+    out.set("view", view);
+    return "#" + out.toString();
+  }
+
+  function showView(which) {
+    var nav = document.getElementById("crNavView");
+    var label = document.getElementById("crNavLabel");
+    var payouts = which === "payouts";
+    show(payouts ? "payouts" : "dash");
+    if (nav) {
+      nav.textContent = payouts ? "Dashboard" : "Payouts";
+      nav.href = hashFor(payouts ? "dash" : "payouts");
+      nav.hidden = false;
+    }
+    if (label) label.textContent = payouts ? "Payout history" : "Creator dashboard";
+  }
+
   function go(token) {
     show("loading");
     loadStats(token).then(function (row) {
@@ -213,9 +303,20 @@
       remember(token);
       currentToken = token;
       paint(row);
+      paintPayouts(row);
+      showView(viewFromHash());
+
+      // The token stays in the fragment, so switching views must not
+      // reload or the page would lose it.
+      window.addEventListener("hashchange", function () {
+        if (!views.dash || views.error.hidden === false) return;
+        showView(viewFromHash());
+      });
       // After paint, so the tutorial sits over a dashboard rather than a
-      // blank page, and only ever on a creator's first visit.
-      if (!tourSeen()) openTour();
+      // blank page, and only ever on a creator's first visit. Not over the
+      // payout history: it is about submitting videos, and a creator who
+      // opened a payouts link did not come for that.
+      if (!tourSeen() && viewFromHash() === "dash") openTour();
       // Separate call, deliberately: a videos outage must not take the
       // stats dashboard down with it.
       loadVideos(token);
