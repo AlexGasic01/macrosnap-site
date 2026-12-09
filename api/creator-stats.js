@@ -98,8 +98,52 @@ module.exports = async (req, res) => {
       return;
     }
 
+    // ── What the creator is actually owed ──────────────────
+    // Lifetime earnings are affiliate commission PLUS every accepted
+    // video's frozen earnings. Pending videos are not decided yet and
+    // rejected ones earn nothing under clause 4.2, so neither counts.
+    //
+    // Without this the Earnings tile read commission_usd alone, so a
+    // creator paid per view saw $0.00 however much their videos made.
+    let videoUsd = 0, paidUsd = 0, payouts = [];
+    try {
+      const vids = await sb(
+        "creator_videos?select=earnings_usd&status=eq.accepted&code=eq." +
+        encodeURIComponent(link.code) + "&limit=2000"
+      );
+      videoUsd = (vids || []).reduce(function (t, v) { return t + (Number(v.earnings_usd) || 0); }, 0);
+    } catch (e) { /* table absent: affiliate-only figures still stand */ }
+
+    try {
+      // `note` is internal and is not even selected, so it cannot leak
+      // through a log or an error path.
+      const outs = await sb(
+        "creator_payouts?select=paid_at,amount_usd,method,reference&code=eq." +
+        encodeURIComponent(link.code) + "&order=paid_at.desc&limit=2000"
+      );
+      paidUsd = (outs || []).reduce(function (t, p) { return t + (Number(p.amount_usd) || 0); }, 0);
+      payouts = (outs || []).map(function (p) {
+        return {
+          paid_at: p.paid_at,
+          amount_usd: n(p.amount_usd),
+          method: p.method || null,
+          reference: p.reference || null
+        };
+      });
+    } catch (e) { /* table absent: nothing has been paid, so nothing deducted */ }
+
+    const lifetime = (n(row.commission_usd) || 0) + videoUsd;
+    // Never below zero: an overpayment is ours to sort out, not a debt to
+    // show a creator.
+    const available = Math.max(0, lifetime - paidUsd);
+
     res.status(200).json({
       code:             row.code,
+      lifetime_usd:     Math.round(lifetime * 100) / 100,
+      available_usd:    Math.round(available * 100) / 100,
+      paid_out_usd:     Math.round(paidUsd * 100) / 100,
+      payouts:          payouts,
+      video_usd:        Math.round(videoUsd * 100) / 100,
       name:             row.name,
       active:           row.active,
       commission_pct:   n(row.commission_pct),

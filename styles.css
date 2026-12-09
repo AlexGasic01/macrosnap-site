@@ -1054,3 +1054,39 @@ img.shot { width: 100%; height: 100%; object-fit: cover; object-position: top ce
   .vid-slot { height: 352px; }
   .vid-next.is-open { width: 240px; flex: 0 0 240px; }
 }
+
+/* ══════════════════════════════════════════════════════════
+   Payout history
+
+   A view of the same page rather than a second document: the dashboard
+   token lives in the URL fragment and a real navigation would lose it.
+   ══════════════════════════════════════════════════════════ */
+
+.payout-table-wrap {
+  margin-top: 22px; overflow-x: auto;
+  border: 1px solid var(--border); border-radius: 16px; background: var(--card);
+}
+.payout-table { width: 100%; border-collapse: collapse; min-width: 420px; }
+.payout-table th, .payout-table td {
+  text-align: left; padding: 13px 18px; font-size: 14px;
+  border-bottom: 1px solid var(--divider);
+}
+.payout-table th {
+  font-size: 12px; font-weight: 600; letter-spacing: 0.6px;
+  text-transform: uppercase; color: var(--body);
+}
+.payout-table tbody tr:last-child td { border-bottom: none; }
+.payout-table tbody tr:hover { background: var(--hover-glow); }
+.payout-amt { font-weight: 650; white-space: nowrap; }
+/* A reference can be long and is never worth breaking the layout for. */
+.payout-ref {
+  color: var(--body); font-size: 12.5px; max-width: 260px;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.payout-empty { line-height: 1.6; padding: 16px 0; }
+.payout-foot { margin-top: 16px; line-height: 1.6; }
+
+@media (max-width: 560px) {
+  .payout-table th, .payout-table td { padding: 11px 13px; font-size: 13px; }
+  .payout-ref { max-width: 120px; }
+}
