@@ -18,7 +18,7 @@
 <!-- ══════════════════ TOP BAR ══════════════════ -->
 <!-- Deliberately not the site nav: this is a private page, so it carries the
      brand and nothing that invites a wander back into the marketing site. -->
-<nav class="nav" id="nav">
+<nav class="nav nav-cr" id="nav">
  <div class="nav-inner">
   <a class="nav-brand" href="../" aria-label="MacroSnap home">
     <img class="mark" src="../assets/icon.png" width="28" height="28" alt="" />
@@ -32,7 +32,6 @@
        fragment already carries params, so #t=...&view=payouts deep-links
        and the back button works. -->
   <a class="nav-link" id="crNavView" href="#view=payouts" hidden>Payouts</a>
-  <a class="nav-link" href="../support/">Need help?</a>
  </div>
 </nav>
 
@@ -116,12 +115,21 @@
           </div>
           <div class="stat">
             <span class="stat-head"><span class="stat-label" id="crAvailableLabel">Available balance</span><button class="stat-i" type="button" aria-expanded="false" aria-label="What Available balance means"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4" stroke-linecap="round"/><circle cx="12" cy="8.2" r=".9" fill="currentColor" stroke="none"/></svg></button></span>
-            <button class="stat-value stat-cycle" id="crAvailable" type="button">N/A</button>
-            <span class="stat-dots" id="crAvailableDots" aria-hidden="true">
-              <span class="stat-dot is-on"></span><span class="stat-dot"></span><span class="stat-dot"></span>
+            <!-- The figure opens a menu rather than cycling, so a creator
+                 can go straight to the source they want instead of tapping
+                 through the other two. -->
+            <span class="stat-pick">
+              <button class="stat-value stat-cycle" id="crAvailable" type="button"
+                      aria-haspopup="menu" aria-expanded="false" aria-controls="crAvailableMenu">N/A</button>
+              <svg class="stat-caret" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+              <span class="stat-menu" id="crAvailableMenu" role="menu" aria-label="Show available balance from" hidden>
+                <button class="stat-menu-item" type="button" role="menuitemradio" aria-checked="true"  data-avail="total">Both</button>
+                <button class="stat-menu-item" type="button" role="menuitemradio" aria-checked="false" data-avail="commission">Commission</button>
+                <button class="stat-menu-item" type="button" role="menuitemradio" aria-checked="false" data-avail="views">Views</button>
+              </span>
             </span>
-            <span class="tiny sub stat-hint" id="crAvailableHint">Tap to split by source</span>
-            <span class="stat-pop" role="tooltip" hidden>The money you have available to be paid right now. It goes down when a payout is sent, and does not include videos still in review. Tap the figure to see how much of it came from commission and how much from views.</span>
+            <span class="tiny sub stat-hint" id="crAvailableHint">Commission and views together</span>
+            <span class="stat-pop" role="tooltip" hidden>The money you have available to be paid right now. It goes down when a payout is sent, and does not include videos still in review. Tap the figure to pick whether it shows commission, views, or both.</span>
           </div>
           <div class="stat">
             <span class="stat-head"><span class="stat-label">Lifetime earnings</span><button class="stat-i" type="button" aria-expanded="false" aria-label="What Lifetime earnings means"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4" stroke-linecap="round"/><circle cx="12" cy="8.2" r=".9" fill="currentColor" stroke="none"/></svg></button></span>
@@ -272,7 +280,7 @@
             <span class="stat-value" id="crPaidTotal">N/A</span>
           </div>
           <div class="stat">
-            <span class="stat-head"><span class="stat-label">Available now</span></span>
+            <span class="stat-head"><span class="stat-label">Available balance</span></span>
             <span class="stat-value" id="crPaidAvailable">N/A</span>
           </div>
           <div class="stat">
@@ -281,15 +289,12 @@
           </div>
         </div>
 
-        <div class="payout-table-wrap fu" style="--d:.08s">
-          <table class="payout-table" id="crPayoutTable">
-            <caption class="visually-hidden">Payments sent to you, newest first</caption>
-            <thead>
-              <tr><th scope="col">Date</th><th scope="col">Amount</th><th scope="col">Method</th><th scope="col">Reference</th></tr>
-            </thead>
-            <tbody id="crPayoutRows"></tbody>
-          </table>
-        </div>
+        <!-- A rail of cards rather than a table: a creator reads these one
+             payment at a time, and the same shape as the video rail above.
+             Newest sits leftmost; the number counts up from the first
+             payment ever sent, so Payout 1 never changes meaning. -->
+        <div class="payout-rail fu" id="crPayoutRail" style="--d:.08s"
+             role="list" aria-label="Payments sent to you, newest first"></div>
 
         <p class="tiny sub payout-empty" id="crPayoutEmpty" hidden>
           Nothing paid out yet. Once your balance is over your minimum, send a

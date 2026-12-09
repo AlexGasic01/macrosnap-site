@@ -131,6 +131,11 @@ p  { color: var(--body); }
   color: var(--body); transition: color .15s;
 }
 .nav-link:hover { color: var(--text); }
+/* The creator nav has no list wrapper, so its links sit as direct flex
+   children with nothing between them. Scoped to this nav so the marketing
+   nav, which spaces its links through .nav-links, is untouched. */
+.nav-cr .nav-inner { gap: 22px; }
+.nav-cr .nav-spacer { margin: 0 -22px; }
 .nav-link.active { color: var(--text); }
 
 .nav-cta {
@@ -1062,33 +1067,54 @@ img.shot { width: 100%; height: 100%; object-fit: cover; object-position: top ce
    token lives in the URL fragment and a real navigation would lose it.
    ══════════════════════════════════════════════════════════ */
 
-.payout-table-wrap {
-  margin-top: 22px; overflow-x: auto;
-  border: 1px solid var(--border); border-radius: 16px; background: var(--card);
+/* Cards on a rail, the same shape as the video rail above, scrolled
+   sideways rather than stacked. Newest is leftmost. */
+.payout-rail {
+  margin-top: 22px;
+  display: flex; gap: 16px; align-items: stretch;
+  overflow-x: auto; overflow-y: hidden;
+  padding-bottom: 14px;
+  scrollbar-width: thin; scrollbar-color: #3E3E3E transparent;
 }
-.payout-table { width: 100%; border-collapse: collapse; min-width: 420px; }
-.payout-table th, .payout-table td {
-  text-align: left; padding: 13px 18px; font-size: 14px;
-  border-bottom: 1px solid var(--divider);
+.payout-rail::-webkit-scrollbar { height: 8px; }
+.payout-rail::-webkit-scrollbar-thumb { background: #3E3E3E; border-radius: 4px; }
+
+.pay-card {
+  flex: 0 0 186px; width: 186px;
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: 16px; padding: 16px 18px;
+  display: flex; flex-direction: column; gap: 4px;
 }
-.payout-table th {
-  font-size: 12px; font-weight: 600; letter-spacing: 0.6px;
-  text-transform: uppercase; color: var(--body);
+.pay-card-n {
+  font-size: 11px; letter-spacing: 0.9px; text-transform: uppercase;
+  font-weight: 600; color: var(--body);
 }
-.payout-table tbody tr:last-child td { border-bottom: none; }
-.payout-table tbody tr:hover { background: var(--hover-glow); }
-.payout-amt { font-weight: 650; white-space: nowrap; }
-/* A reference can be long and is never worth breaking the layout for. */
-.payout-ref {
-  color: var(--body); font-size: 12.5px; max-width: 260px;
+.pay-card-amt {
+  font-size: 26px; font-weight: 700; letter-spacing: -0.8px;
+  line-height: 1.15; color: var(--text); margin-top: 2px;
+}
+/* Date and time on one line, the time dimmer: the date is what a creator
+   checks against their bank, the time only settles a dispute. */
+.pay-card-when {
+  display: flex; align-items: baseline; gap: 7px; flex-wrap: wrap;
+  font-size: 13px; color: var(--text); margin-top: 4px;
+}
+.pay-card-time { font-size: 12px; color: var(--body); font-variant-numeric: tabular-nums; }
+.pay-card-method { font-size: 11.5px; color: var(--body); margin-top: 6px; }
+/* Only a real method is title-cased: "paypal" should read Paypal, but the
+   fallback sentence must not become Method Not Recorded. */
+.pay-card-method.is-set { text-transform: capitalize; }
+/* A reference can be long and is never worth breaking the card for. */
+.pay-card-ref {
+  font-size: 11.5px; color: var(--body);
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 .payout-empty { line-height: 1.6; padding: 16px 0; }
 .payout-foot { margin-top: 16px; line-height: 1.6; }
 
 @media (max-width: 560px) {
-  .payout-table th, .payout-table td { padding: 11px 13px; font-size: 13px; }
-  .payout-ref { max-width: 120px; }
+  .pay-card { flex-basis: 168px; width: 168px; padding: 15px 16px; }
+  .pay-card-amt { font-size: 24px; }
 }
 
 /* ── Available balance: tap to split by source ── */
@@ -1107,12 +1133,45 @@ img.shot { width: 100%; height: 100%; object-fit: cover; object-position: top ce
 .stat-cycle:focus-visible {
   outline: 2px solid var(--accent-line); outline-offset: 3px; border-radius: 6px;
 }
-.stat-dots { display: flex; gap: 5px; margin-top: 8px; }
-.stat-dot {
-  width: 5px; height: 5px; border-radius: 50%;
-  background: rgba(255, 255, 255, 0.22);
+/* The figure and its caret form one control: the caret is decorative and
+   sits outside the button so it cannot swallow the tap. */
+.stat-pick { position: relative; display: flex; align-items: center; gap: 6px; }
+.stat-caret { color: var(--body); flex: 0 0 auto; transition: transform .15s, color .15s; }
+.stat-pick:hover .stat-caret { color: var(--accent); }
+.stat-cycle[aria-expanded="true"] + .stat-caret { transform: rotate(180deg); color: var(--accent); }
+
+.stat-menu {
+  position: absolute; top: calc(100% + 6px); left: 0; z-index: 20;
+  min-width: 152px; padding: 5px;
+  display: flex; flex-direction: column;
+  background: #1A1A1A; border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 12px; box-shadow: 0 14px 34px rgba(0, 0, 0, 0.5);
 }
-.stat-dot.is-on { background: var(--accent); }
+.stat-menu[hidden] { display: none; }
+/* .stat-grid carries .fu, whose transform makes it a stacking context, so
+   the menu's own z-index cannot lift it over the blocks that come after the
+   grid. Raising the grid while a menu is open does. The class is set from
+   JS rather than :has(), because this one decides whether the menu can be
+   clicked at all. */
+.stat-grid.is-picking { position: relative; z-index: 30; }
+.stat.is-picking { z-index: 2; }
+.stat-menu-item {
+  background: none; border: none; cursor: pointer;
+  font-family: inherit; font-size: 13px; font-weight: 500;
+  color: var(--body); text-align: left;
+  padding: 9px 11px; border-radius: 8px;
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+}
+.stat-menu-item:hover { background: rgba(255, 255, 255, 0.07); color: var(--text); }
+.stat-menu-item:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.stat-menu-item[aria-checked="true"] { color: var(--text); font-weight: 650; }
+/* A tick on the chosen one, drawn in CSS so the markup stays plain. */
+.stat-menu-item[aria-checked="true"]::after {
+  content: ""; width: 11px; height: 6px; flex: 0 0 auto;
+  border-left: 2px solid var(--accent); border-bottom: 2px solid var(--accent);
+  transform: rotate(-45deg) translateY(-2px);
+}
+
 .stat-hint {
   margin-top: 5px; line-height: 1.4;
   /* Two lines are always reserved: the hint text differs per view, and
@@ -1120,4 +1179,4 @@ img.shot { width: 100%; height: 100%; object-fit: cover; object-position: top ce
   min-height: 2.8em;
 }
 /* The cycling label stays on one line for the same reason. */
-.stat-head:has(+ .stat-cycle) .stat-label { white-space: nowrap; }
+.stat-head:has(+ .stat-pick) .stat-label { white-space: nowrap; }
