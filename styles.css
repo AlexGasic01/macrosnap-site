@@ -608,6 +608,20 @@ img.shot { width: 100%; height: 100%; object-fit: cover; object-position: top ce
 .creator-head h1 { font-size: clamp(30px, 3.4vw, 42px); letter-spacing: -1.4px; }
 .creator-head .lead b { color: var(--text); font-weight: 600; }
 .creator-signout { flex-shrink: 0; font-size: 13px; padding: 9px 16px; }
+/* Refresh sits to the left of sign out. Both stay on one line at the top
+   right of the greeting, and wrap under it on a phone with .creator-head. */
+.creator-acts { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+.creator-refresh {
+  flex-shrink: 0; font-size: 13px; padding: 9px 15px;
+  display: inline-flex; align-items: center; gap: 7px;
+}
+.creator-refresh svg { flex: 0 0 auto; }
+@keyframes cr-spin { to { transform: rotate(360deg); } }
+.creator-refresh.is-spinning svg { animation: cr-spin .8s linear infinite; }
+.creator-refresh[disabled] { opacity: .65; cursor: default; }
+@media (prefers-reduced-motion: reduce) {
+  .creator-refresh.is-spinning svg { animation-duration: 2.4s; }
+}
 
 /* ── Code card ── */
 .code-card {
@@ -834,6 +848,30 @@ img.shot { width: 100%; height: 100%; object-fit: cover; object-position: top ce
 @media (prefers-reduced-motion: reduce) { .vid-spin { animation-duration: 7s; } }
 .vid-card-sub { font-size: 11px; color: var(--body); line-height: 1.4; }
 
+/* ── Skeleton card ──
+   A placeholder while the list is in flight, and for a video just
+   submitted. Shaped like a real card so the rail does not jump when the
+   real one replaces it. */
+@keyframes vid-skel-pulse { 50% { opacity: .55; } }
+.vid-skel { pointer-events: none; }
+.vid-skel .vid-screen { background: #161616; }
+.vid-skel-line, .vid-skel-chip {
+  display: block; border-radius: 6px;
+  background: rgba(255, 255, 255, 0.22);
+  animation: vid-skel-pulse 1.5s ease-in-out infinite;
+}
+.vid-skel-chip { position: absolute; z-index: 1; top: 11px; height: 21px; border-radius: 999px; }
+.vid-skel-chip-l { left: 11px; width: 52px; }
+.vid-skel-chip-r { right: 11px; width: 60px; animation-delay: .15s; }
+.vid-skel .vid-card { gap: 7px; }
+.vid-skel-sm { width: 52px; height: 9px; }
+.vid-skel-md { width: 72px; height: 10px; animation-delay: .3s; }
+.vid-skel-lg { width: 92px; height: 23px; border-radius: 7px; animation-delay: .15s; }
+.vid-skel .vid-foot { opacity: .75; }
+@media (prefers-reduced-motion: reduce) {
+  .vid-skel-line, .vid-skel-chip { animation-duration: 4s; }
+}
+
 .vid-pill {
   margin-top: 6px; font-size: 11px; font-weight: 620;
   border-radius: 999px; padding: 4px 11px;
@@ -908,6 +946,11 @@ img.shot { width: 100%; height: 100%; object-fit: cover; object-position: top ce
   padding: 34px 34px 24px; box-shadow: 0 26px 70px rgba(0, 0, 0, 0.6);
   max-height: calc(100vh - 48px); overflow-y: auto;
 }
+/* The sign-out confirm is one question, so it does not want the width a
+   two-step tutorial needs. */
+.tour-card-sm { max-width: 420px; padding: 30px 30px 22px; }
+.tour-card-sm h2 { font-size: 21px; }
+
 .tour-icon {
   width: 52px; height: 52px; border-radius: 14px; background: var(--accent-dim);
   color: var(--accent); display: flex; align-items: center; justify-content: center;

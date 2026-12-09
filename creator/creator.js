@@ -417,6 +417,12 @@
                                            : "Commission rate: " + rate(rateRow.commission_pct)) +
         (many ? ". Tap to see the other rate." : ""));
     }
+    var pop = document.getElementById("crRatePop");
+    if (pop) {
+      pop.textContent = view
+        ? "What you're paid per 1,000 views on a video we accept."
+        : "The % you make off every sale with your code.";
+    }
     if (menu) {
       if (!many) menu.hidden = true;
       var items = menu.querySelectorAll(".stat-menu-item");
@@ -560,6 +566,7 @@
       if (!tourSeen() && viewFromHash() === "dash") openTour();
       // Separate call, deliberately: a videos outage must not take the
       // stats dashboard down with it.
+      showSkeletons(3);
       loadVideos(token);
     })["catch"](function () {
       fail("Couldn't load your numbers",
@@ -585,12 +592,71 @@
     });
   }
 
+  /* ── Refresh ─────────────────────────────────────────────
+     Both calls again, the same two the page boots with. Guarded against
+     a second press while one is in flight, so a creator leaning on it
+     cannot stack up requests. */
+  (function wireRefresh() {
+    var btn = document.getElementById("crRefresh");
+    if (!btn) return;
+    var busy = false;
+
+    btn.addEventListener("click", function () {
+      if (busy || !currentToken) return;
+      busy = true;
+      btn.classList.add("is-spinning");
+      btn.disabled = true;
+
+      showSkeletons(3);
+      // Neither call is allowed to take the other down, and the button
+      // comes back whatever happened.
+      var stats = loadStats(currentToken).then(function (row) {
+        if (!row) return;
+        paint(row);
+        paintPayouts(row);
+      })["catch"](function () {});
+      var vids = loadVideos(currentToken)["catch"](function () {});
+
+      Promise.all([stats, vids]).then(function () {
+        busy = false;
+        btn.classList.remove("is-spinning");
+        btn.disabled = false;
+      });
+    });
+  })();
+
+  /* Signing out drops the token and the only way back is the emailed
+     link, so it asks first. Escape and the veil both mean "stay". */
   if (signOut) {
-    signOut.addEventListener("click", function () {
+    var bye = document.getElementById("crBye");
+    var byeGo = document.getElementById("crByeGo");
+    var byeNo = document.getElementById("crByeCancel");
+    var byeVeil = document.getElementById("crByeVeil");
+
+    function askBye(open) {
+      if (!bye) return;
+      bye.hidden = !open;
+      if (open && byeNo) byeNo.focus();
+      else signOut.focus();
+    }
+
+    function doSignOut() {
       forget();
       history.replaceState(null, "", window.location.pathname);
       fail("Signed out",
            "Open your dashboard link again to get back in.");
+    }
+
+    signOut.addEventListener("click", function () {
+      // No dialog in the markup is no reason to trap a creator in here.
+      if (!bye || !byeGo) return doSignOut();
+      askBye(true);
+    });
+    if (byeGo) byeGo.addEventListener("click", doSignOut);
+    if (byeNo) byeNo.addEventListener("click", function () { askBye(false); });
+    if (byeVeil) byeVeil.addEventListener("click", function () { askBye(false); });
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape" && bye && !bye.hidden) askBye(false);
     });
   }
 
@@ -866,12 +932,62 @@
     return wrap;
   }
 
-  function renderVideos(list) {
+  /* ── Skeletons ───────────────────────────────────────────
+     The rail is painted twice: once with the submit slot alone while the
+     list is in flight, then again with the cards. Without these the slot
+     sits by itself and reads as "you have no videos" until the answer
+     lands, which is the one thing it does not mean. */
+
+  function skeletonCard() {
+    var wrap = el("div", "vid vid-skel");
+    wrap.setAttribute("aria-hidden", "true");
+    var phone = el("div", "vid-phone");
+    var screen = el("div", "vid-screen");
+    screen.appendChild(el("span", "vid-skel-chip vid-skel-chip-l"));
+    screen.appendChild(el("span", "vid-skel-chip vid-skel-chip-r"));
+    var card = el("div", "vid-card");
+    card.appendChild(el("span", "vid-skel-line vid-skel-sm"));
+    card.appendChild(el("span", "vid-skel-line vid-skel-lg"));
+    card.appendChild(el("span", "vid-skel-line vid-skel-md"));
+    screen.appendChild(card);
+    phone.appendChild(screen);
+    wrap.appendChild(phone);
+    var foot = el("div", "vid-foot");
+    foot.appendChild(el("span", "vid-skel-line vid-skel-sm"));
+    wrap.appendChild(foot);
+    return wrap;
+  }
+
+  function clearCards() {
     if (!vidRail) return;
-    // Clear the CARDS only: the first child of the rail is the submit
-    // slot, which lives in the markup and must survive a redraw.
+    // The submit slot lives in the markup and must survive a redraw.
     var old = vidRail.querySelectorAll(".vid:not(.vid-next)");
     for (var i = 0; i < old.length; i++) old[i].remove();
+  }
+
+  // `n` cards' worth of placeholder. Three is a guess at the count, which
+  // is all it can be before the list arrives.
+  function showSkeletons(n) {
+    if (!vidRail) return;
+    clearCards();
+    if (vidEmpty) vidEmpty.hidden = true;
+    for (var i = 0; i < (n || 3); i++) vidRail.appendChild(skeletonCard());
+  }
+
+  // One card at the newest end, for a video just submitted. It stands in
+  // for the real card until the reloaded list replaces it.
+  function showSubmittedSkeleton() {
+    if (!vidRail) return;
+    if (vidEmpty) vidEmpty.hidden = true;
+    var slot = vidRail.querySelector(".vid-next");
+    var skel = skeletonCard();
+    if (slot && slot.nextSibling) vidRail.insertBefore(skel, slot.nextSibling);
+    else vidRail.appendChild(skel);
+  }
+
+  function renderVideos(list) {
+    if (!vidRail) return;
+    clearCards();
 
     if (!list.length) {
       if (vidEmpty) vidEmpty.hidden = false;
@@ -1087,6 +1203,9 @@
           vidNote.className = "vid-note tiny vid-note-ok";
         }
         resetSlot();
+        // The card goes up now, not when the reloaded list arrives, so
+        // the video a creator just submitted is on screen immediately.
+        showSubmittedSkeleton();
         return loadVideos(currentToken);
       })["catch"](function (err) {
         if (vidNote) {
