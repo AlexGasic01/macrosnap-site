@@ -713,8 +713,6 @@ img.shot { width: 100%; height: 100%; object-fit: cover; object-position: top ce
 }
 .notice-icon svg { width: 100%; height: 100%; display: block; }
 
-.creator-meta { display: block; margin-top: 14px; }
-.creator-meta b { color: var(--body); font-weight: 600; }
 
 .creator-foot-note { display: block; margin-top: 22px; }
 .creator-foot-note a { color: var(--accent); }
@@ -780,19 +778,20 @@ img.shot { width: 100%; height: 100%; object-fit: cover; object-position: top ce
    link; MacroSnap records the number and decides.
    ══════════════════════════════════════════════════════════ */
 
-.vids { margin-top: 34px; }
+.vids { margin-top: 8px; }
 
 /* --subtext (#505050) is too dark to read at this size on #1A1A1A, so the
    small print in this section uses the lighter body grey instead. */
 .vids .sub { color: var(--body); }
 
 .vid-note { min-height: 18px; line-height: 1.5; color: var(--body); }
+/* With nothing to say it takes no room. Collapsed rather than display:none
+   so it stays a live region: a status hidden at the moment its text
+   changes may never be announced. */
+.vid-note:empty { min-height: 0; height: 0; margin: 0; overflow: hidden; }
 .vid-note-ok  { color: var(--accent); }
 .vid-note-bad { color: #F29C88; }
 
-/* ── Separator above the rail ── */
-.vid-axis { display: flex; align-items: center; margin: 16px 0 12px; }
-.vid-axis-line { flex: 1 1 auto; height: 1px; background: var(--divider); min-width: 30px; }
 
 /* ── The rail ── */
 .vid-rail {
