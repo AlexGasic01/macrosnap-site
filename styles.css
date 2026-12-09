@@ -777,7 +777,9 @@ img.shot { width: 100%; height: 100%; object-fit: cover; object-position: top ce
    link; MacroSnap records the number and decides.
    ══════════════════════════════════════════════════════════ */
 
-.vids { margin-top: 8px; }
+/* The same 16px that sits between the code card and the tiles, and
+   between the tiles themselves, so the column keeps one rhythm. */
+.vids { margin-top: 16px; }
 
 /* --subtext (#505050) is too dark to read at this size on #1A1A1A, so the
    small print in this section uses the lighter body grey instead. */
