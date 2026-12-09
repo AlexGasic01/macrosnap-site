@@ -694,7 +694,6 @@ img.shot { width: 100%; height: 100%; object-fit: cover; object-position: top ce
   display: flex; flex-direction: column; align-items: flex-start; gap: 9px;
   max-width: 260px; flex-shrink: 0;
 }
-.payout-actions .tiny { line-height: 1.5; }
 
 /* ── Paused-code notice ── */
 .notice {
@@ -901,6 +900,22 @@ img.shot { width: 100%; height: 100%; object-fit: cover; object-position: top ce
 @media (prefers-reduced-motion: reduce) {
   .vid-in { animation: vid-in-fade .2s linear both; }
   @keyframes vid-in-fade { from { opacity: 0; } to { opacity: 1; } }
+}
+
+/* Leaving: the entry run backwards, a touch quicker, because a creator
+   waits on the way out and not on the way in. */
+@keyframes vid-out {
+  from { opacity: 1; transform: none; }
+  to   { opacity: 0; transform: translateY(9px) scale(.985); }
+}
+.vid-out {
+  animation: vid-out .22s cubic-bezier(.4, 0, .7, .4) both;
+  animation-delay: var(--out, 0ms);
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .vid-out { animation: vid-out-fade .12s linear both; }
+  @keyframes vid-out-fade { from { opacity: 1; } to { opacity: 0; } }
 }
 
 .vid-pill {
