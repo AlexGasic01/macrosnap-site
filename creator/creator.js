@@ -102,6 +102,12 @@
     return v === null || v === undefined ? "N/A" : Number(v).toFixed(1) + "%";
   }
 
+  // First value that is actually present. Not `a || b`: 0 is a real
+  // balance and must not fall through to the older field.
+  function pick(a, b) {
+    return a === null || a === undefined ? b : a;
+  }
+
   function money(v) {
     if (v === null || v === undefined) return "N/A";
     return "$" + Number(v).toLocaleString(undefined, {
@@ -144,7 +150,8 @@
       "",
       "My dashboard currently shows:",
       "  Purchases: " + num(row.purchases),
-      "  Earnings: " + money(row.commission_usd),
+      "  Available balance: " + money(pick(row.available_usd, row.commission_usd)),
+      "  Lifetime earnings: " + money(pick(row.lifetime_usd, row.commission_usd)),
       "",
       "Preferred method (delete one): PayPal / bank transfer",
       "PayPal email or bank details:",
@@ -173,7 +180,13 @@
     setText("crConversion", pct(row.conversion_pct));
     setText("crRevenue", money(row.net_revenue_usd));
     setText("crRate", rate(row.commission_pct));
-    setText("crEarned", money(row.commission_usd));
+    // Lifetime is affiliate commission plus accepted video earnings, so a
+    // creator paid per view sees their money. It used to read
+    // commission_usd alone, which was $0.00 for them however much they
+    // had made. Both fall back to the old field if an older deploy of the
+    // endpoint is still answering.
+    setText("crEarned", money(pick(row.lifetime_usd, row.commission_usd)));
+    setText("crAvailable", money(pick(row.available_usd, row.commission_usd)));
 
     setText("crLastInput", when(row.last_input_at));
     setText("crLastPurchase", when(row.last_purchase_at));

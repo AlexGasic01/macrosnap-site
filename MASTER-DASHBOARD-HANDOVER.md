@@ -96,6 +96,24 @@ render or log it**), `first_name`, `last_name`, `terms` (jsonb),
 `referral_code` is what joins this table to `referral.code`. Set it when
 adding a creator or the system falls back to engine defaults.
 
+### `creator_payouts` — one row per payment made
+
+`code`, `amount_usd` (CHECK > 0), `method`, `reference`, `note`
+(internal, never shown to a creator), `paid_at`.
+
+**Insert a row when the money has actually left**, not when the request
+arrives. The creator's available balance drops the moment you do.
+
+Available balance = affiliate commission + accepted video earnings −
+payouts, floored at zero. `/api/creator-stats` computes it and returns
+`lifetime_usd`, `available_usd`, `paid_out_usd` and `video_usd`. Pending
+and rejected videos count for nothing: pending is undecided, and clause
+4.2 says a rejected video does not earn.
+
+Recording a payout is the one write the master dashboard owes a creator
+promptly. Until it exists, a creator's balance never goes down.
+
+
 ### `creator_videos` — one row per submitted video
 
 | Column | Notes |
