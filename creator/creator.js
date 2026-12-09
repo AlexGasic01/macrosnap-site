@@ -347,16 +347,15 @@
     setText("crPaidCount", String(list.length));
 
     var rail = document.getElementById("crPayoutRail");
-    var empty = document.getElementById("crPayoutEmpty");
     if (!rail) return;
     rail.textContent = "";
 
+    // Nothing paid out yet just shows an empty rail: the tiles above
+    // already say "0 payments", so a sentence saying it again adds nothing.
     if (!list.length) {
-      if (empty) empty.hidden = false;
       rail.hidden = true;
       return;
     }
-    if (empty) empty.hidden = true;
     rail.hidden = false;
 
     // The API sends newest first, which is the order they are shown in.

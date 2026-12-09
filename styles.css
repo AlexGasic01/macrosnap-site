@@ -1109,7 +1109,6 @@ img.shot { width: 100%; height: 100%; object-fit: cover; object-position: top ce
   font-size: 11.5px; color: var(--body);
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
-.payout-empty { line-height: 1.6; padding: 16px 0; }
 .payout-foot { margin-top: 16px; line-height: 1.6; }
 
 @media (max-width: 560px) {
