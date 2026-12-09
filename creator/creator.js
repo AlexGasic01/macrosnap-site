@@ -195,7 +195,7 @@
     // had made. Both fall back to the old field if an older deploy of the
     // endpoint is still answering.
     setText("crEarned", money(pick(row.lifetime_usd, row.commission_usd)));
-    setText("crAvailable", money(pick(row.available_usd, row.commission_usd)));
+    setupAvailable(row);
 
     setText("crLastInput", when(row.last_input_at));
     setText("crLastPurchase", when(row.last_purchase_at));
@@ -210,55 +210,202 @@
     show("dash");
   }
 
+  /* ── Available balance, split by where it came from ──────
+     A payout is one amount and does not say which earnings it settled,
+     so the only split that needs no extra data is pro rata to the two
+     lifetime streams. The remainder goes to the second share, which
+     keeps the two adding back to the total however the rounding lands.
+     This is a breakdown of ONE balance, not two separate pots, and the
+     popup says so. */
+
+  // Short labels so the tile keeps one line and the grid does not reflow
+  // when the choice changes. The spoken label is the long form, and the
+  // hint under the figure says which balance a split belongs to.
+  var AVAIL_VIEWS = [
+    { key: "total",      label: "Available balance", say: "Available balance" },
+    { key: "commission", label: "From commission",   say: "Available from commission" },
+    { key: "views",      label: "From views",        say: "Available from views" }
+  ];
+  var availAt = 0, availRow = null;
+
+  function availIndex(key) {
+    for (var i = 0; i < AVAIL_VIEWS.length; i++) {
+      if (AVAIL_VIEWS[i].key === key) return i;
+    }
+    return 0;
+  }
+
+  function splitAvailable(row) {
+    var available = Number(pick(row.available_usd, row.commission_usd)) || 0;
+    var fromCommission = Number(row.commission_usd) || 0;
+    var fromVideos = Number(row.video_usd) || 0;
+    var lifetime = fromCommission + fromVideos;
+
+    if (lifetime <= 0 || available <= 0) {
+      return { total: available, commission: 0, views: 0 };
+    }
+    var c = Math.round(available * (fromCommission / lifetime) * 100) / 100;
+    return {
+      total: available,
+      commission: c,
+      views: Math.round((available - c) * 100) / 100
+    };
+  }
+
+  function paintAvailable() {
+    if (!availRow) return;
+    var parts = splitAvailable(availRow);
+    var view = AVAIL_VIEWS[availAt];
+    var value = view.key === "total" ? parts.total
+              : view.key === "commission" ? parts.commission : parts.views;
+
+    setText("crAvailable", money(value));
+    setText("crAvailableLabel", view.label);
+
+    var btn = document.getElementById("crAvailable");
+    if (btn) {
+      btn.setAttribute("aria-label",
+        (view.say || view.label) + ": " + money(value) + ". Tap to choose a source.");
+    }
+    var menu = document.getElementById("crAvailableMenu");
+    if (menu) {
+      var items = menu.querySelectorAll(".stat-menu-item");
+      for (var i = 0; i < items.length; i++) {
+        items[i].setAttribute("aria-checked",
+          items[i].getAttribute("data-avail") === view.key ? "true" : "false");
+      }
+    }
+    var hint = document.getElementById("crAvailableHint");
+    if (hint) {
+      hint.textContent = view.key === "total"
+        ? "Commission and views together"
+        : "Part of your " + money(parts.total) + " balance";
+    }
+  }
+
+  function setupAvailable(row) {
+    availRow = row;
+    availAt = 0;
+    paintAvailable();
+  }
+
+  (function wireAvailable() {
+    var btn = document.getElementById("crAvailable");
+    var menu = document.getElementById("crAvailableMenu");
+    if (!btn || !menu) return;
+
+    var tile = btn.closest ? btn.closest(".stat") : null;
+    var grid = tile && tile.parentNode;
+
+    function open(yes) {
+      menu.hidden = !yes;
+      btn.setAttribute("aria-expanded", yes ? "true" : "false");
+      // Lift the tile and its grid while the menu is down, or the blocks
+      // below the grid paint over it and swallow the clicks.
+      if (tile) tile.classList.toggle("is-picking", yes);
+      if (grid) grid.classList.toggle("is-picking", yes);
+      if (yes) {
+        var on = menu.querySelector('[aria-checked="true"]') ||
+                 menu.querySelector(".stat-menu-item");
+        if (on) on.focus();
+      }
+    }
+
+    btn.addEventListener("click", function (e) {
+      e.stopPropagation();
+      open(menu.hidden);
+    });
+
+    menu.addEventListener("click", function (e) {
+      var item = e.target.closest ? e.target.closest(".stat-menu-item") : null;
+      if (!item) return;
+      e.stopPropagation();
+      availAt = availIndex(item.getAttribute("data-avail"));
+      paintAvailable();
+      open(false);
+      btn.focus();
+    });
+
+    // Arrow keys walk the menu, the way a menu is expected to behave.
+    menu.addEventListener("keydown", function (e) {
+      var items = [].slice.call(menu.querySelectorAll(".stat-menu-item"));
+      var at = items.indexOf(document.activeElement);
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault();
+        var next = (at + (e.key === "ArrowDown" ? 1 : -1) + items.length) % items.length;
+        items[next].focus();
+      }
+    });
+
+    // Escape and a click anywhere else close it, like the stat popups.
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape" && !menu.hidden) { open(false); btn.focus(); }
+    });
+    document.addEventListener("click", function (e) {
+      if (!menu.hidden && !menu.contains(e.target) && e.target !== btn) open(false);
+    });
+  })();
+
   function paintPayouts(row) {
     var list = (row && row.payouts) || [];
     setText("crPaidTotal", money(pick(row.paid_out_usd, 0)));
     setText("crPaidAvailable", money(pick(row.available_usd, row.commission_usd)));
     setText("crPaidCount", String(list.length));
 
-    var body = document.getElementById("crPayoutRows");
+    var rail = document.getElementById("crPayoutRail");
     var empty = document.getElementById("crPayoutEmpty");
-    var table = document.getElementById("crPayoutTable");
-    if (!body) return;
-    body.textContent = "";
+    if (!rail) return;
+    rail.textContent = "";
 
     if (!list.length) {
       if (empty) empty.hidden = false;
-      if (table) table.hidden = true;
+      rail.hidden = true;
       return;
     }
     if (empty) empty.hidden = true;
-    if (table) table.hidden = false;
+    rail.hidden = false;
 
-    list.forEach(function (p) {
-      var tr = document.createElement("tr");
-      var when = p.paid_at ? new Date(p.paid_at) : null;
-
-      var d = document.createElement("td");
-      d.textContent = when && !isNaN(when.getTime())
-        ? when.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })
-        : "";
-      // The exact time as a tooltip: the date is what a creator checks
-      // against their bank, the timestamp is for when it is disputed.
-      if (when && !isNaN(when.getTime())) d.title = when.toLocaleString();
-      tr.appendChild(d);
-
-      var a = document.createElement("td");
-      a.className = "payout-amt";
-      a.textContent = money(p.amount_usd);
-      tr.appendChild(a);
-
-      var m = document.createElement("td");
-      m.textContent = p.method ? String(p.method) : "Not recorded";
-      tr.appendChild(m);
-
-      var r = document.createElement("td");
-      r.className = "payout-ref";
-      r.textContent = p.reference ? String(p.reference) : "";
-      tr.appendChild(r);
-
-      body.appendChild(tr);
+    // The API sends newest first, which is the order they are shown in.
+    // The number counts from the oldest, so the first payment ever sent
+    // stays Payout 1 however many arrive after it.
+    list.forEach(function (p, i) {
+      rail.appendChild(payoutCard(p, list.length - i));
     });
+  }
+
+  function payoutCard(p, number) {
+    var card = el("div", "pay-card");
+    card.setAttribute("role", "listitem");
+
+    card.appendChild(el("span", "pay-card-n", "Payout " + number));
+    card.appendChild(el("span", "pay-card-amt", money(p.amount_usd)));
+
+    var when = p.paid_at ? new Date(p.paid_at) : null;
+    var ok = when && !isNaN(when.getTime());
+
+    var stamp = el("span", "pay-card-when");
+    stamp.appendChild(el("span", "pay-card-date",
+      ok ? when.toLocaleDateString(undefined,
+            { day: "numeric", month: "short", year: "numeric" })
+         : "Date not recorded"));
+    if (ok) {
+      stamp.appendChild(el("span", "pay-card-time",
+        when.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })));
+      // The full timestamp on hover, for when a payment is queried.
+      stamp.title = when.toLocaleString();
+    }
+    card.appendChild(stamp);
+
+    // Method and reference are what a creator matches against their bank,
+    // so they stay on the card even though they read as fine print.
+    card.appendChild(el("span", "pay-card-method" + (p.method ? " is-set" : ""),
+      p.method ? String(p.method) : "Method not recorded"));
+    if (p.reference) {
+      var ref = el("span", "pay-card-ref", String(p.reference));
+      ref.title = String(p.reference);
+      card.appendChild(ref);
+    }
+    return card;
   }
 
   // Switching views must carry the token through. Writing a bare
