@@ -1172,11 +1172,6 @@ img.shot { width: 100%; height: 100%; object-fit: cover; object-position: top ce
   transform: rotate(-45deg) translateY(-2px);
 }
 
-.stat-hint {
-  margin-top: 5px; line-height: 1.4;
-  /* Two lines are always reserved: the hint text differs per view, and
-     without this the tile would grow or shrink on every tap. */
-  min-height: 2.8em;
-}
-/* The cycling label stays on one line for the same reason. */
+/* The label stays on one line so the tile does not reflow when the
+   chosen source changes. */
 .stat-head:has(+ .stat-pick) .stat-label { white-space: nowrap; }

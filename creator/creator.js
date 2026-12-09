@@ -275,12 +275,6 @@
           items[i].getAttribute("data-avail") === view.key ? "true" : "false");
       }
     }
-    var hint = document.getElementById("crAvailableHint");
-    if (hint) {
-      hint.textContent = view.key === "total"
-        ? "Commission and views together"
-        : "Part of your " + money(parts.total) + " balance";
-    }
   }
 
   function setupAvailable(row) {
