@@ -68,7 +68,8 @@ async function termsFor(code) {
   const fallback = {
     viewWindow: Number(d.viewWindow) || 1,
     reviewDays: Number(d.reviewDays) || 2,
-    ratePer1k: null
+    ratePer1k: null,
+    payModel: null
   };
   try {
     const rows = await sb(
@@ -81,12 +82,19 @@ async function termsFor(code) {
     // decision freezes one. null where the creator is not paid per view
     // (affiliate-only), and the page then leads on views instead.
     const rate = Number(t.ratePer1k);
+    // "video" is the old spelling of affiliate, the same normalisation the
+    // agreement engine does. Anything unrecognised goes out as null and
+    // the page works the pay model out from which figures it actually has.
+    let model = String(t.payModel || "").toLowerCase();
+    if (model === "video") model = "affiliate";
+    if (["view", "affiliate", "hybrid"].indexOf(model) < 0) model = null;
     return {
       viewWindow: t.viewWindow === undefined || t.viewWindow === null
         ? fallback.viewWindow : Math.max(0, parseInt(t.viewWindow, 10) || 0),
       reviewDays: t.reviewDays === undefined || t.reviewDays === null
         ? fallback.reviewDays : Math.max(0, parseInt(t.reviewDays, 10) || 0),
-      ratePer1k: isFinite(rate) && rate > 0 ? rate : null
+      ratePer1k: isFinite(rate) && rate > 0 ? rate : null,
+      payModel: model
     };
   } catch (e) {
     // No linked agreement, or the column is not there yet: the defaults are
@@ -375,6 +383,7 @@ module.exports = async (req, res) => {
         return v;
       }),
       rate_per_1k: t.ratePer1k,
+      pay_model: t.payModel,
       view_window_days: t.viewWindow,
       review_days: t.reviewDays
     });

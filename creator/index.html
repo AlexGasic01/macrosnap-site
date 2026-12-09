@@ -109,9 +109,20 @@
             <span class="stat-pop" role="tooltip" hidden>What MacroSnap received, after Apple's cut and tax.</span>
           </div>
           <div class="stat">
-            <span class="stat-head"><span class="stat-label">Commission rate</span><button class="stat-i" type="button" aria-expanded="false" aria-label="What Commission rate means"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4" stroke-linecap="round"/><circle cx="12" cy="8.2" r=".9" fill="currentColor" stroke="none"/></svg></button></span>
-            <span class="stat-value" id="crRate">N/A</span>
-            <span class="stat-pop" role="tooltip" hidden>Your cut of that revenue. Set per creator, so ask us if you think it is wrong.</span>
+            <span class="stat-head"><span class="stat-label" id="crRateLabel">Commission rate</span><button class="stat-i" type="button" aria-expanded="false" aria-label="What your rate means"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4" stroke-linecap="round"/><circle cx="12" cy="8.2" r=".9" fill="currentColor" stroke="none"/></svg></button></span>
+            <!-- Which rate leads is the creator's own pay model: per view
+                 leads on the view rate, affiliate on the commission rate.
+                 A creator paid both ways can swap between them. -->
+            <span class="stat-pick">
+              <button class="stat-value stat-cycle" id="crRate" type="button"
+                      aria-expanded="false" aria-controls="crRateMenu">N/A</button>
+              <svg class="stat-caret" id="crRateCaret" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden><path d="M6 9l6 6 6-6"/></svg>
+              <span class="stat-menu" id="crRateMenu" role="menu" aria-label="Show which rate" hidden>
+                <button class="stat-menu-item" type="button" role="menuitemradio" aria-checked="false" data-rate="view">View rate</button>
+                <button class="stat-menu-item" type="button" role="menuitemradio" aria-checked="false" data-rate="commission">Commission rate</button>
+              </span>
+            </span>
+            <span class="stat-pop" role="tooltip" hidden>What you are paid at. Set per creator, so ask us if you think it is wrong.</span>
           </div>
           <div class="stat">
             <span class="stat-head"><span class="stat-label" id="crAvailableLabel">Available balance</span><button class="stat-i" type="button" aria-expanded="false" aria-label="What Available balance means"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4" stroke-linecap="round"/><circle cx="12" cy="8.2" r=".9" fill="currentColor" stroke="none"/></svg></button></span>

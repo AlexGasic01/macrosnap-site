@@ -126,6 +126,15 @@
 
   // Trailing .0 reads like false precision on a rate set by hand: 20 shows
   // as "20%", 17.5 keeps its half.
+  // A per-view rate reads better without the trailing cents when it is a
+  // whole number: "$1/1000 views", not "$1.00/1000 views".
+  function perView(v) {
+    if (typeof v !== "number" || !isFinite(v)) return "N/A";
+    var n = Math.round(v * 100) / 100;
+    return "$" + (n % 1 === 0 ? String(n)
+                              : n.toFixed(2)) + "/1000 views";
+  }
+
   function rate(v) {
     if (v === null || v === undefined) return "N/A";
     return String(Math.round(Number(v) * 10) / 10) + "%";
@@ -188,7 +197,7 @@
     setText("crPurchases", num(row.purchases));
     setText("crConversion", pct(row.conversion_pct));
     setText("crRevenue", money(row.net_revenue_usd));
-    setText("crRate", rate(row.commission_pct));
+    setupRate(row);
     // Lifetime is affiliate commission plus accepted video earnings, so a
     // creator paid per view sees their money. It used to read
     // commission_usd alone, which was $0.00 for them however much they
@@ -283,9 +292,12 @@
     paintAvailable();
   }
 
-  (function wireAvailable() {
-    var btn = document.getElementById("crAvailable");
-    var menu = document.getElementById("crAvailableMenu");
+  /* ── One picker, used by both tiles ──────────────────────
+     A figure that opens a small menu. `attr` is the data attribute the
+     menu items carry, and `onPick` is handed the chosen value. */
+  function wirePicker(btnId, menuId, attr, onPick) {
+    var btn = document.getElementById(btnId);
+    var menu = document.getElementById(menuId);
     if (!btn || !menu) return;
 
     var tile = btn.closest ? btn.closest(".stat") : null;
@@ -307,6 +319,8 @@
 
     btn.addEventListener("click", function (e) {
       e.stopPropagation();
+      // A tile with only one option left is not a picker any more.
+      if (btn.getAttribute("aria-haspopup") !== "menu") return;
       open(menu.hidden);
     });
 
@@ -314,15 +328,14 @@
       var item = e.target.closest ? e.target.closest(".stat-menu-item") : null;
       if (!item) return;
       e.stopPropagation();
-      availAt = availIndex(item.getAttribute("data-avail"));
-      paintAvailable();
+      onPick(item.getAttribute(attr));
       open(false);
       btn.focus();
     });
 
     // Arrow keys walk the menu, the way a menu is expected to behave.
     menu.addEventListener("keydown", function (e) {
-      var items = [].slice.call(menu.querySelectorAll(".stat-menu-item"));
+      var items = [].slice.call(menu.querySelectorAll(".stat-menu-item:not([hidden])"));
       var at = items.indexOf(document.activeElement);
       if (e.key === "ArrowDown" || e.key === "ArrowUp") {
         e.preventDefault();
@@ -338,7 +351,95 @@
     document.addEventListener("click", function (e) {
       if (!menu.hidden && !menu.contains(e.target) && e.target !== btn) open(false);
     });
-  })();
+  }
+
+  wirePicker("crAvailable", "crAvailableMenu", "data-avail", function (key) {
+    availAt = availIndex(key);
+    paintAvailable();
+  });
+
+  /* ── Rate tile: commission rate or view rate ─────────────
+     Which one leads is the creator's own pay model, so a creator paid
+     per view does not open their dashboard to "Commission rate 0%".
+     Where only one rate applies the tile is a plain figure, because a
+     menu of one is a menu that wastes a tap. */
+
+  // ratePicked tells a creator's own choice apart from the default. The
+  // stats call lands before the videos call, so the first paint runs with
+  // no view rate yet and would otherwise settle on commission and stay
+  // there once the real rate turned up.
+  var rateShown = null, rateRow = null, ratePicked = false;
+
+  function rateOptions() {
+    var out = [];
+    if (hasRate()) out.push("view");
+    // 0% is a real answer for a creator who is not on commission, but it
+    // is only worth offering when they have no view rate either.
+    if (Number(rateRow && rateRow.commission_pct) > 0 || !out.length) out.push("commission");
+    return out;
+  }
+
+  function defaultRate(options) {
+    // The signed pay model decides, and the figures decide when the
+    // agreement does not say. "hybrid" earns both ways, and the videos
+    // are the part the creator acts on, so it leads on the view rate.
+    var want = payModel === "affiliate" ? "commission"
+             : (payModel === "view" || payModel === "hybrid") ? "view"
+             : (hasRate() ? "view" : "commission");
+    return options.indexOf(want) >= 0 ? want : options[0];
+  }
+
+  function paintRate() {
+    if (!rateRow) return;
+    var options = rateOptions();
+    if (!ratePicked || options.indexOf(rateShown) < 0) rateShown = defaultRate(options);
+
+    var view = rateShown === "view";
+    setText("crRate", view ? perView(ratePer1k) : rate(rateRow.commission_pct));
+    setText("crRateLabel", view ? "View rate" : "Commission rate");
+
+    // Only a creator paid both ways gets a menu.
+    var many = options.length > 1;
+    var btn = document.getElementById("crRate");
+    var caret = document.getElementById("crRateCaret");
+    var menu = document.getElementById("crRateMenu");
+    // The caret is an <svg>, and `hidden` is an HTMLElement property, not
+    // an SVGElement one: assigning to it sets a JS field and leaves the
+    // attribute, and the caret stays invisible. The attribute is the API.
+    if (caret) {
+      if (many) caret.removeAttribute("hidden");
+      else caret.setAttribute("hidden", "");
+    }
+    if (btn) {
+      if (many) btn.setAttribute("aria-haspopup", "menu");
+      else btn.removeAttribute("aria-haspopup");
+      btn.setAttribute("aria-label", (view ? "View rate: " + perView(ratePer1k)
+                                           : "Commission rate: " + rate(rateRow.commission_pct)) +
+        (many ? ". Tap to see the other rate." : ""));
+    }
+    if (menu) {
+      if (!many) menu.hidden = true;
+      var items = menu.querySelectorAll(".stat-menu-item");
+      for (var i = 0; i < items.length; i++) {
+        var key = items[i].getAttribute("data-rate");
+        items[i].hidden = options.indexOf(key) < 0;
+        items[i].setAttribute("aria-checked", key === rateShown ? "true" : "false");
+      }
+    }
+  }
+
+  function setupRate(row) {
+    rateRow = row;
+    rateShown = null;
+    ratePicked = false;
+    paintRate();
+  }
+
+  wirePicker("crRate", "crRateMenu", "data-rate", function (key) {
+    rateShown = key;
+    ratePicked = true;
+    paintRate();
+  });
 
   function paintPayouts(row) {
     var list = (row && row.payouts) || [];
@@ -512,6 +613,7 @@
   // running figure before a decision freezes one. null when they are not
   // paid per view, and the card then leads on views instead.
   var ratePer1k = null;
+  var payModel = null;
 
   function videosCall(payload) {
     return fetch(VIDEOS_ENDPOINT, {
@@ -796,6 +898,8 @@
     return videosCall({ token: token, action: "refresh" })
       .then(function (data) {
         if (data.rate_per_1k !== undefined) ratePer1k = data.rate_per_1k;
+        if (data.pay_model !== undefined) payModel = data.pay_model;
+        paintRate();
         setTourWindow(data.view_window_days, data.review_days);
         renderVideos(data.videos || []);
       })
@@ -806,6 +910,10 @@
     return videosCall({ token: token, action: "list" })
       .then(function (data) {
         if (data.rate_per_1k !== undefined) ratePer1k = data.rate_per_1k;
+        if (data.pay_model !== undefined) payModel = data.pay_model;
+        // The stats call usually lands first and paints the tile from
+        // commission alone; this is where the view rate turns up.
+        paintRate();
         setTourWindow(data.view_window_days, data.review_days);
         var list = data.videos || [];
         renderVideos(list);
