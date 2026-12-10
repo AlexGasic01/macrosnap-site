@@ -1235,10 +1235,9 @@
         });
       }).then(function () {
         setProgress(100, "Done");
-        if (vidNote) {
-          vidNote.textContent = "Submitted. We'll record the views once the window closes.";
-          vidNote.className = "vid-note tiny vid-note-ok";
-        }
+        // No success note: the card appearing in the rail is the
+        // confirmation. The note was cleared when the submission started,
+        // so nothing stale is left behind. Failures still say so below.
         resetSlot();
         // The card goes up now, not when the reloaded list arrives, so
         // the video a creator just submitted is on screen immediately.
