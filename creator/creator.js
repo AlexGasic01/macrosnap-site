@@ -853,11 +853,21 @@
     // never render as "0", which the creator would read as "nobody watched".
     var counted = v.views !== null && v.views !== undefined;
 
+    // An accepted video with no count but a frozen figure was paid a flat
+    // fee (added by hand by the owner, never looked up). It is decided, so
+    // no ring and no countdown: show what was paid, whatever the rate. Only
+    // when views is null, so a counted video on a no-rate creator, frozen at
+    // $0.00, still leads on its views as before.
+    var flatFee = !counted && v.status === "accepted" &&
+      v.earnings_usd !== null && v.earnings_usd !== undefined;
+
     // While the spinner is up there is no figure for the label to name,
     // so the space carries the thing the creator actually wants to know:
     // how long until they get an answer.
     var label = el("span", "vid-card-label");
-    if (counted) {
+    if (flatFee) {
+      label.textContent = "Earnings";
+    } else if (counted) {
       label.textContent = hasRate() ? "Earnings" : "Views";
     } else {
       label.classList.add("vid-card-label-wait");
@@ -866,7 +876,11 @@
       paintPendingLabel(label);
     }
     card.appendChild(label);
-    if (counted && hasRate()) {
+    if (flatFee) {
+      var fee = el("span", "vid-card-n", money_(Number(v.earnings_usd)));
+      fee.style.color = "var(--accent)";
+      card.appendChild(fee);
+    } else if (counted && hasRate()) {
       // An accepted or rejected video has a frozen figure on the row; use
       // that, never a recomputation, because it is what was actually paid.
       var amount;
