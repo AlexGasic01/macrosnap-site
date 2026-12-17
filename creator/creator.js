@@ -17,7 +17,6 @@
 
   var ENDPOINT = "/api/creator-stats";
 
-  var PAYOUT_EMAIL = "alex.digital200@gmail.com";
   var SHARE_URL =
     "https://apps.apple.com/us/app/macrosnap-ai-calorie-tracker/id6759880124";
 
@@ -158,32 +157,16 @@
 
   /* ── Paint ────────────────────────────────────────────── */
 
-  // Pre-fills the request with the code and the figures the creator is
-  // looking at, so the reply doesn't start with "which code, and how much?".
-  function setPayoutLink(row) {
-    if (!payoutBtn) return;
-
-    var subject = "Payout request for " + row.code;
-    var body = [
-      "Hi,",
-      "",
-      "I'd like to request a payout for code " + row.code + ".",
-      "",
-      "My dashboard currently shows:",
-      "  Purchases: " + num(row.purchases),
-      "  Available balance: " + money(pick(row.available_usd, row.commission_usd)),
-      "  Lifetime earnings: " + money(pick(row.lifetime_usd, row.commission_usd)),
-      "",
-      "Preferred method (delete one): PayPal / bank transfer",
-      "PayPal email or bank details:",
-      "",
-      "Thanks,",
-      row.name || ""
-    ].join("\r\n");
-
-    payoutBtn.href = "mailto:" + PAYOUT_EMAIL
-                   + "?subject=" + encodeURIComponent(subject)
-                   + "&body=" + encodeURIComponent(body);
+  // Payouts are monthly and automatic (agreement clause 5.1): the
+  // month's cleared earnings go out at the end of that month. The date is
+  // the creator's own last day of this month, written "December 31st".
+  function setPayoutInfo() {
+    var now = new Date();
+    var last = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+    var d = last.getDate();
+    var suffix = d === 31 ? "st" : "th";   // a month ends on the 28th to 31st
+    setText("crNextPayout", last.toLocaleDateString("en-US", { month: "long" }) + " " + d + suffix);
+    if (payoutBtn) payoutBtn.href = hashFor("payouts");
   }
 
   function paint(row) {
@@ -220,7 +203,7 @@
     var paused = document.getElementById("crPaused");
     if (paused) paused.hidden = row.active !== false;
 
-    setPayoutLink(row);
+    setPayoutInfo();
     show("dash");
   }
 
