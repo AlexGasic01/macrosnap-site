@@ -159,11 +159,13 @@
 
   // Payouts are monthly and automatic (agreement clause 5.1): the
   // month's cleared earnings go out at the end of that month. The date is
-  // the creator's own last day of this month, shown in their locale.
+  // the creator's own last day of this month, written "December 31st".
   function setPayoutInfo() {
     var now = new Date();
     var last = new Date(now.getFullYear(), now.getMonth() + 1, 0);
-    setText("crNextPayout", last.toLocaleDateString(undefined, { day: "numeric", month: "long" }));
+    var d = last.getDate();
+    var suffix = d === 31 ? "st" : "th";   // a month ends on the 28th to 31st
+    setText("crNextPayout", last.toLocaleDateString("en-US", { month: "long" }) + " " + d + suffix);
     if (payoutBtn) payoutBtn.href = hashFor("payouts");
   }
 
