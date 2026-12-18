@@ -1356,9 +1356,24 @@
   }
 
   function closeTour() {
-    if (!tour) return;
+    if (!tour || tour.hidden) return;
     tour.hidden = true;
     markTourSeen();
+    openRules();
+  }
+
+  /* General rules: follows the tutorial however it was closed, so it is
+     seen exactly as often, once per browser. */
+  var rules = document.getElementById("crRules");
+
+  function closeRules() {
+    if (rules) rules.hidden = true;
+  }
+  function openRules() {
+    if (!rules) return;
+    rules.hidden = false;
+    var ok = document.getElementById("crRulesOk");
+    if (ok) ok.focus();
   }
 
   function openTour() {
@@ -1380,8 +1395,14 @@
     document.getElementById("crTourSkip").addEventListener("click", closeTour);
     document.getElementById("crTourVeil").addEventListener("click", closeTour);
     document.addEventListener("keydown", function (ev) {
-      if (ev.key === "Escape" && !tour.hidden) closeTour();
+      if (ev.key !== "Escape") return;
+      if (!tour.hidden) closeTour();
+      else if (rules && !rules.hidden) closeRules();
     });
+  }
+  if (rules) {
+    document.getElementById("crRulesOk").addEventListener("click", closeRules);
+    document.getElementById("crRulesVeil").addEventListener("click", closeRules);
   }
 
   /* ── Start ────────────────────────────────────────────── */

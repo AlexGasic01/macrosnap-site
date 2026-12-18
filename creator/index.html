@@ -340,6 +340,38 @@
 
 <!-- ══════════════════ FIRST-LAUNCH TUTORIAL ══════════════════
      Shown once per browser, on a creator's first visit. -->
+<!-- General creator rules. Opens once, straight after the tutorial
+     above is closed (Got it, Skip, Escape or the veil). -->
+<div class="tour" id="crRules" hidden>
+  <div class="tour-veil" id="crRulesVeil"></div>
+  <div class="tour-card" role="dialog" aria-modal="true" aria-labelledby="crRulesTitle">
+    <div class="tour-step">
+      <span class="tour-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4h6a1 1 0 0 1 1 1v1H8V5a1 1 0 0 1 1-1z"/><path d="M16 5h2a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h2"/><path d="M9 12h6M9 16h4"/></svg>
+      </span>
+      <h2 id="crRulesTitle">General Rules</h2>
+      <ol class="tour-list">
+        <li>
+          <span class="tour-n">1</span>
+          <span><b class="rule-em">Posts need to be 1 day apart</b> from each other, including posts on different platforms.</span>
+        </li>
+        <li>
+          <span class="tour-n">2</span>
+          <span>Submit each video on the creator dashboard as soon as it has been posted.</span>
+        </li>
+        <li>
+          <span class="tour-n">3</span>
+          <span>If you are experiencing any issues with the dashboard, let us know through the <a href="../support/">Support page</a>.</span>
+        </li>
+      </ol>
+    </div>
+    <div class="tour-foot">
+      <span class="tour-spacer"></span>
+      <button class="btn btn-cta" id="crRulesOk" type="button">Got it</button>
+    </div>
+  </div>
+</div>
+
 <div class="tour" id="crTour" hidden>
   <div class="tour-veil" id="crTourVeil"></div>
   <div class="tour-card" role="dialog" aria-modal="true" aria-labelledby="crTourTitle">
@@ -349,7 +381,6 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 4l9 6.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>
       </span>
       <h2 id="crTourTitle">Welcome to the MacroSnap Creator Dashboard</h2>
-      <p>This is your source of information and tools.</p>
     </div>
 
     <div class="tour-step" id="crTourStep2" hidden>
