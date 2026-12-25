@@ -1,0 +1,140 @@
+/* Shared account code for /login, /subscription and /subscription/paywall.
+ *
+ * Auth is Supabase's REST API with the public anon key (the same one that
+ * ships in the app; safe in a browser). Never put the service_role key here.
+ *
+ * The session lives in sessionStorage: it survives a reload and moving
+ * between these pages, and ends when the tab closes. Nothing goes in cookies,
+ * localStorage or the URL.
+ *
+ * Web purchasing: set WEB_PURCHASES to true and fill in PLANS once
+ * /api/subscription-checkout creates real checkout sessions
+ * (see SUBSCRIPTIONS-WEB.md). Until then the paywall sends people to the app.
+ */
+(() => {
+  const API = 'https://glugytojrxzrlvcaxsnb.supabase.co';
+  const KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdsdWd5dG9qcnh6cmx2Y2F4c25iIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzI2NTU3MTAsImV4cCI6MjA4ODIzMTcxMH0.3E6gpywv1rgSemp2LaKKMz3RmZvfTbitAF4HApwwT5A';
+  const STORE = 'ms-sub-session';
+
+  // ── Web purchasing (off until checkout is wired up) ──────────────
+  const WEB_PURCHASES = false;
+  // id is what /api/subscription-checkout receives. Fill in real names and
+  // prices to match what you sell; nothing here is charged by itself.
+  const PLANS = [
+    { id: 'monthly', name: 'Monthly', price: '', per: 'per month', note: '' },
+    { id: 'yearly',  name: 'Yearly',  price: '', per: 'per year',  note: '' },
+  ];
+
+  const PAGES = { login: '/login/', account: '/subscription/', paywall: '/subscription/paywall/' };
+
+  let session = null;   // { access_token, refresh_token, expires_at (s), email }
+  try { session = JSON.parse(sessionStorage.getItem(STORE)); } catch { session = null; }
+  if (!session || !session.access_token) session = null;
+
+  async function auth(path, body) {
+    const res = await fetch(API + '/auth/v1/' + path, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', apikey: KEY, Authorization: 'Bearer ' + KEY },
+      body: JSON.stringify(body),
+    });
+    const data = await res.json().catch(() => ({}));
+    return { ok: res.ok, status: res.status, code: data.error_code || data.code || data.error, data };
+  }
+
+  function save(d) {
+    session = {
+      access_token: d.access_token,
+      refresh_token: d.refresh_token,
+      expires_at: d.expires_at || Math.floor(Date.now() / 1000) + (d.expires_in || 3600),
+      email: (d.user && d.user.email) || (session && session.email) || '',
+    };
+    try { sessionStorage.setItem(STORE, JSON.stringify(session)); } catch {}
+  }
+
+  function forget() {
+    session = null;
+    try { sessionStorage.removeItem(STORE); } catch {}
+  }
+
+  // Refresh a minute before expiry so API calls never carry a dead token.
+  async function fresh() {
+    if (!session) return false;
+    if (session.expires_at - 60 > Date.now() / 1000) return true;
+    try {
+      const r = await auth('token?grant_type=refresh_token', { refresh_token: session.refresh_token });
+      if (!r.ok || !r.data.access_token) { forget(); return false; }
+      save(r.data);
+      return true;
+    } catch { return false; }
+  }
+
+  async function api(path, body) {
+    const res = await fetch(path, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + session.access_token },
+      body: JSON.stringify(body || {}),
+    });
+    const data = await res.json().catch(() => ({}));
+    return { ok: res.ok, status: res.status, data };
+  }
+
+  /** Email + password login. Returns null on success, or a message to show. */
+  async function login(email, password) {
+    const r = await auth('token?grant_type=password', { email: email.trim().toLowerCase(), password });
+    if (r.ok && r.data.access_token) { save(r.data); return null; }
+    if (r.code === 'email_not_confirmed') return 'Confirm your email in the app first, then log in here.';
+    if (r.status === 429) return 'Too many tries. Please wait a few minutes.';
+    if (r.status >= 500) return 'Something went wrong. Please try again.';
+    return 'Wrong email or password.';
+  }
+
+  function logout() {
+    const token = session && session.access_token;
+    forget();
+    if (token) fetch(API + '/auth/v1/logout', { method: 'POST', headers: { apikey: KEY, Authorization: 'Bearer ' + token } }).catch(() => {});
+    location.replace(PAGES.login);
+  }
+
+  /** { status: "active" | "inactive" | "unknown", ... } or null if logged out. */
+  async function status() {
+    if (!(await fresh())) return null;
+    try {
+      const r = await api('/api/subscription-status');
+      if (r.status === 401) { forget(); return null; }
+      if (r.ok && r.data && r.data.status) return r.data;
+    } catch {}
+    return { status: 'unknown' };
+  }
+
+  /** Where a logged-in person belongs: the paywall only when we KNOW they have
+   *  no subscription. "unknown" (RevenueCat not connected, or unreachable)
+   *  goes to the account page so a paying customer is never shown a paywall. */
+  const homeFor = (s) => (s && s.status === 'inactive' ? PAGES.paywall : PAGES.account);
+
+  /** For pages that need a login: bounce to /login if there's no session. */
+  async function requireLogin() {
+    if (await fresh()) return true;
+    location.replace(PAGES.login);
+    return false;
+  }
+
+  /** Start a web checkout. Returns a message to show, or redirects. */
+  async function checkout(plan) {
+    if (!(await fresh())) { location.replace(PAGES.login); return null; }
+    try {
+      const r = await api('/api/subscription-checkout', { plan });
+      if (r.ok && r.data.url) { location.href = r.data.url; return null; }
+      if (r.status === 401) { forget(); location.replace(PAGES.login); return null; }
+      return r.status === 501 ? "Buying on the website isn't available yet." : 'Something went wrong. Please try again.';
+    } catch {
+      return "Can't connect. Check your internet and try again.";
+    }
+  }
+
+  window.MSAccount = {
+    PAGES, PLANS, WEB_PURCHASES,
+    get email() { return session ? session.email : ''; },
+    loggedIn: () => !!session,
+    login, logout, status, homeFor, requireLogin, checkout,
+  };
+})();

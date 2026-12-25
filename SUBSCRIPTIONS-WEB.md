@@ -1,6 +1,17 @@
-# Manage Subscription page (`/subscription`)
+# Manage Subscription pages
 
-The page is linked as **Manage Subscription** in the top bar.
+**Manage Subscription** in the top bar goes to `/login`. After logging in:
+
+- **No active subscription** (RevenueCat says so) goes to the paywall, `/subscription/paywall`.
+- **Active subscription, or status unknown** goes to the account page, `/subscription`.
+
+"Unknown" covers two cases: RevenueCat isn't connected, or RevenueCat can't be
+reached. It goes to the account page so that a paying customer is never shown
+the paywall. **So nobody sees the paywall until `REVENUECAT_SECRET_KEY` is set**
+(see below).
+
+Both pages send logged-out visitors to `/login`. A subscriber who opens the
+paywall is sent to `/subscription`. The shared code is in `subscription/auth.js`.
 
 ## What works now
 
@@ -15,8 +26,9 @@ The page is linked as **Manage Subscription** in the top bar.
   - Until `REVENUECAT_SECRET_KEY` is set, the endpoint answers `unknown`. The page
     then shows "manage it where you bought it" with App Store and Google Play
     links.
-- **Subscribe card.** It is built but hidden. `WEB_PURCHASES = false` in
-  `subscription/subscription.js`.
+- **Paywall plans.** They are built but hidden while `WEB_PURCHASES = false` in
+  `subscription/auth.js`. Until then the paywall shows a "Subscribe in the app"
+  button.
 
 ## Showing real subscription status
 
@@ -47,7 +59,7 @@ Then:
    checkout session for `plan` and returns `{ url }`.
    - Pass `user.id` along as the customer or app user id.
    - Keep any secret key in a Vercel environment variable, never in the page.
-2. In `subscription/subscription.js`:
+2. In `subscription/auth.js`:
    - Fill in `PLANS`. Each plan's `id` is what the endpoint receives, and you also
      set its name and price text there.
    - Set `WEB_PURCHASES = true`.
