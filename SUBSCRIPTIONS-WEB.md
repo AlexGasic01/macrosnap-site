@@ -29,9 +29,8 @@ paywall is sent to `/subscription`. The shared code is in `subscription/auth.js`
 - **Paywall.** It copies the app's paywall: Monthly $4.99/mo and Yearly
   $2.50/mo ($30 a year, 3 DAYS FREE badge).
   - The prices are display text in `PLANS` in `subscription/auth.js`. Keep them
-    in step with what the app and checkout actually charge.
-  - While `WEB_PURCHASES = false`, **Start My Transformation** opens the App
-    Store. When it's on, the button starts a web checkout for the selected plan.
+    in step with RevenueCat.
+  - **Start My Transformation** opens RevenueCat checkout (see below).
 
 ## Showing real subscription status
 
@@ -46,30 +45,35 @@ paywall is sent to `/subscription`. The shared code is in `subscription/auth.js`
 `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` are already set for the creator
 pages, and the endpoints use them to check who is logged in.
 
-## Turning on web purchasing
+## Web purchasing (RevenueCat Web Billing)
 
-Pick one way to take payment:
+Web purchasing goes through RevenueCat Web Billing, paid through Stripe, using a
+**Web Purchase Link**: `PURCHASE_LINK` in `subscription/auth.js`. It is
+`https://pay.rev.cat/povivxyxuwbbeucj/`.
 
-- **RevenueCat Web Billing (recommended).** Purchases land in RevenueCat next to
-  the app's, so the app unlocks Pro with no extra work.
-- **Stripe Checkout through RevenueCat's Stripe integration.** Make sure each
-  purchase carries the Supabase user id, so RevenueCat ties it to the right
-  account.
+**Start My Transformation** sends the person to:
 
-Then:
+    PURCHASE_LINK + <supabase user id> + ?package_id=<plan id>
 
-1. In `api/subscription-checkout.js`, replace the `TODO` with code that creates a
-   checkout session for `plan` and returns `{ url }`.
-   - Pass `user.id` along as the customer or app user id.
-   - Keep any secret key in a Vercel environment variable, never in the page.
-2. In `subscription/auth.js`:
-   - Check `PLANS`. Each plan's `id` is what the endpoint receives, and its
-     `price`, `per`, `billed` and `badge` are what the paywall shows.
-   - Set `WEB_PURCHASES = true`.
-3. Set the checkout's success and cancel URLs to
-   `https://www.macrosnap.shop/subscription`. After paying, the person lands back
-   there and the status card shows the new plan.
-4. Test with Stripe test mode or a RevenueCat sandbox before going live.
+- The user id is how the purchase lands on the same RevenueCat customer the app
+  uses, which unlocks Pro in the app. **That only works if the app calls
+  `Purchases.logIn(<supabase user id>)`.**
+- The plan ids in `PLANS` are `$rc_monthly` and `$rc_annual`, RevenueCat's
+  default package identifiers. If your offering uses other identifiers, change
+  them in `PLANS`.
+- If RevenueCat ignores `package_id`, people simply choose the plan again on the
+  checkout page.
+- The checkout opens in the same tab. After paying, RevenueCat redirects to
+  `/subscription/`, so set that as the success URL in the link settings. The
+  person is still logged in there.
+- With `REVENUECAT_SECRET_KEY` set, `/subscription/` shows the new plan.
+
+**In RevenueCat:**
+- Both web products must be attached to the same entitlement the app checks.
+- Yearly has a 3-day free trial, to match the badge on the paywall.
+- The prices must match `PLANS`: $4.99 a month and $30 a year.
+
+To go back to sending people to the App Store, set `WEB_PURCHASES = false`.
 
 Apple and Google rules about linking to web purchases from inside the app are
 separate. This page just has to exist on the website.

@@ -7,9 +7,11 @@
  * between these pages, and ends when the tab closes. Nothing goes in cookies,
  * localStorage or the URL.
  *
- * Web purchasing: set WEB_PURCHASES to true and fill in PLANS once
- * /api/subscription-checkout creates real checkout sessions
- * (see SUBSCRIPTIONS-WEB.md). Until then the paywall sends people to the app.
+ * Web purchasing goes through a RevenueCat Web Purchase Link (RevenueCat
+ * Web Billing, paid through Stripe). The link gets the person's Supabase user
+ * id appended, so the purchase lands on the same RevenueCat customer the app
+ * uses and unlocks Pro there. That relies on the app calling
+ * Purchases.logIn(<supabase user id>). See SUBSCRIPTIONS-WEB.md.
  */
 (() => {
   const API = 'https://glugytojrxzrlvcaxsnb.supabase.co';
@@ -17,8 +19,13 @@
   const STORE = 'ms-sub-session';
 
   // ── Web purchasing (off until checkout is wired up) ──────────────
-  const WEB_PURCHASES = false;
-  // Shown on the paywall. id is what /api/subscription-checkout receives.
+  // Set false to send the paywall button to the App Store instead.
+  const WEB_PURCHASES = true;
+  // RevenueCat > Web > Web Purchase Links. Keep the trailing slash.
+  const PURCHASE_LINK = 'https://pay.rev.cat/povivxyxuwbbeucj/';
+  // Shown on the paywall. id is the RevenueCat package identifier in the
+  // offering behind PURCHASE_LINK; it's passed as ?package_id= so checkout
+  // opens on the plan they picked.
   // These are display text only (copied from the app's paywall); the real
   // price is whatever the checkout charges, so keep the two in step.
   //   price + per  -> the big number on the card ("$2.50" "/mo")
@@ -26,8 +33,8 @@
   //   badge        -> optional pill on top of the card
   //   selected     -> picked when the page opens
   const PLANS = [
-    { id: 'monthly', name: 'Monthly', price: '$4.99', per: '/mo', billed: '$4.99 a month' },
-    { id: 'yearly',  name: 'Yearly',  price: '$2.50', per: '/mo', billed: '$30 a year', badge: '3 DAYS FREE', selected: true },
+    { id: '$rc_monthly', name: 'Monthly', price: '$4.99', per: '/mo', billed: '$4.99 a month' },
+    { id: '$rc_annual',  name: 'Yearly',  price: '$2.50', per: '/mo', billed: '$30 a year', badge: '3 DAYS FREE', selected: true },
   ];
 
   const APP_STORE = 'https://apps.apple.com/us/app/macrosnap-ai-calorie-tracker/id6759880124';
@@ -124,17 +131,23 @@
     return false;
   }
 
-  /** Start a web checkout. Returns a message to show, or redirects. */
-  async function checkout(plan) {
-    if (!(await fresh())) { location.replace(PAGES.login); return null; }
+  /** The Supabase user id, read from the access token (it's the JWT "sub"). */
+  function userId() {
     try {
-      const r = await api('/api/subscription-checkout', { plan });
-      if (r.ok && r.data.url) { location.href = r.data.url; return null; }
-      if (r.status === 401) { forget(); location.replace(PAGES.login); return null; }
-      return r.status === 501 ? "Buying on the website isn't available yet." : 'Something went wrong. Please try again.';
-    } catch {
-      return "Can't connect. Check your internet and try again.";
-    }
+      const part = session.access_token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+      return JSON.parse(atob(part + '==='.slice((part.length + 3) % 4))).sub || null;
+    } catch { return null; }
+  }
+
+  /** Send the logged-in person to RevenueCat checkout for one package.
+   *  Same tab, so they come back logged in when RevenueCat redirects to
+   *  /subscription/ after paying. Returns a message to show, or redirects. */
+  async function checkout(pkg) {
+    if (!(await fresh())) { location.replace(PAGES.login); return null; }
+    const id = userId();
+    if (!id) return 'Something went wrong. Please log out and in again.';
+    location.href = PURCHASE_LINK + encodeURIComponent(id) + (pkg ? '?package_id=' + encodeURIComponent(pkg) : '');
+    return null;
   }
 
   window.MSAccount = {
