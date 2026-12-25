@@ -60,29 +60,18 @@
     <div class="page-head">
       <div class="wrap">
         <h1 class="fu" style="--d:.08s">Log in</h1>
-        <p class="lead fu" style="--d:.16s">Log in with the email and password you use in the MacroSnap app.</p>
       </div>
     </div>
 
     <section class="section">
       <div class="wrap sub-wrap">
-        <div class="card sub-card fu" id="login-card" style="--d:0s">
-          <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></div>
-          <h3>Log in to manage your subscription</h3>
+        <div class="card sub-card login-card fu" id="login-card" style="--d:0s">
           <form id="login-form" class="form">
-            <label for="login-email">Email
-              <input id="login-email" type="email" autocomplete="email" placeholder="you@example.com" required>
-            </label>
-            <label for="login-password">Password
-              <input id="login-password" type="password" autocomplete="current-password" required>
-            </label>
-            <button class="btn btn-cta" type="submit">Log in</button>
+            <input id="login-email" type="email" autocomplete="email" placeholder="Email" aria-label="Email" required>
+            <input id="login-password" type="password" autocomplete="current-password" placeholder="Password" aria-label="Password" required>
+            <button class="btn btn-cta btn-block" type="submit">Log in</button>
           </form>
           <p class="sub-message" id="login-message" role="alert"></p>
-          <p class="tiny sub sub-help">Forgot your password? Open the app, tap <b>Log in</b>, then <b>Forgot password</b>.</p>
-          <p class="tiny sub sub-help">Signed in with Apple or Google instead? Manage your subscription in your
-            <a href="https://apps.apple.com/account/subscriptions" target="_blank" rel="noopener noreferrer">App Store</a> or
-            <a href="https://play.google.com/store/account/subscriptions" target="_blank" rel="noopener noreferrer">Google Play</a> settings.</p>
         </div>
       </div>
     </section>
