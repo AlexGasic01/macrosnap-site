@@ -727,6 +727,45 @@ img.shot { width: 100%; height: 100%; object-fit: cover; object-position: top ce
 .creator-foot-note { display: block; margin-top: 22px; }
 .creator-foot-note a { color: var(--accent); }
 .creator-foot-note a:hover { text-decoration: underline; }
+/* ═══════════════ /subscription ═══════════════ */
+.sub-wrap > div, #sub-account { max-width: 520px; }
+#sub-account { display: flex; flex-direction: column; gap: 14px; }
+#sub-account[hidden], .sub-card[hidden] { display: none; }
+.sub-card .icon { color: var(--accent); }
+.sub-card p { font-size: 14px; }
+.sub-card p + p, .sub-card p + .sub-btns { margin-top: 10px; }
+.sub-card strong, .sub-card b, .sub-help b { color: var(--text); font-weight: 600; }
+.sub-card .form { margin-top: 16px; }
+.sub-card .form .btn { align-self: flex-start; }
+.sub-help { display: block; margin-top: 14px; font-size: 12.5px !important; line-height: 1.65; color: var(--body); }
+.sub-help a { color: var(--accent); }
+.sub-help a:hover { text-decoration: underline; }
+.sub-message { margin-top: 14px; color: #FF8A80; font-weight: 600; }
+.sub-message:empty { display: none; }
+.sub-signout, .sub-portal { margin-top: 16px; }
+.sub-manage { margin-top: 14px; }
+.sub-manage[hidden] { display: none; }
+.sub-btns { display: flex; gap: 10px; flex-wrap: wrap; }
+.sub-btns .btn { font-size: 13.5px; padding: 11px 16px; }
+.pill {
+  display: inline-block; padding: 3px 10px; border-radius: 999px; margin-right: 6px;
+  font-size: 12px; font-weight: 600; background: rgba(255,255,255,.08); color: var(--text);
+}
+.pill-on { background: var(--accent-dim); color: var(--accent); }
+.plans { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin-top: 16px; }
+.plan {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 4px; text-align: left;
+  background: #232323; border-radius: 12px; padding: 16px; color: var(--text);
+  box-shadow: inset 0 0 0 1px var(--border-bright); transition: box-shadow .15s, background .15s;
+}
+.plan:hover { box-shadow: inset 0 0 0 2px var(--accent); background: #262626; }
+.plan:disabled { opacity: .55; cursor: default; }
+.plan-name { font-size: 15px; font-weight: 650; }
+.plan-price { font-size: 13.5px; color: var(--body); }
+.plan-note { font-size: 12px; color: var(--accent); }
+.plan-note:empty { display: none; }
+.btn:disabled { opacity: .55; cursor: default; filter: none; }
+
 /* ═══════════════ RESPONSIVE ═══════════════ */
 @media (max-width: 1000px) {
   .contact { grid-template-columns: 1fr; }
