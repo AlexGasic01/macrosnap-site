@@ -6,31 +6,49 @@
   let mode = new URLSearchParams(location.search).get('mode') === 'signup' ? 'signup' : 'login';
   let email = '';
 
+  const FORMS = ['login-form', 'code-form', 'reset-form', 'newpw-form'];
+  function showForm(id) {
+    for (const f of FORMS) $(f).hidden = f !== id;
+    $('login-message').textContent = '';
+    $('login-message').classList.remove('is-ok');
+  }
+
+  // Links under the form: whichever of these isn't the current screen.
+  function setLinks(items) {
+    const sw = $('auth-switch');
+    sw.textContent = '';
+    items.forEach(([label, m], i) => {
+      if (i) sw.append(' \u00b7 ');
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'linkish'; b.textContent = label;
+      b.addEventListener('click', () => setMode(m));
+      sw.appendChild(b);
+    });
+  }
+
   function setMode(m) {
     mode = m;
+    if (m === 'reset') {
+      $('auth-title').textContent = 'Reset your password';
+      showForm('reset-form');
+      if (!$('reset-email').value) $('reset-email').value = $('login-email').value;
+      setLinks([['Log in', 'login'], ['Create account', 'signup']]);
+      return;
+    }
     const up = m === 'signup';
     $('auth-title').textContent = up ? 'Create your account' : 'Log in';
     $('auth-submit').textContent = up ? 'Create account' : 'Log in';
     $('login-password').autocomplete = up ? 'new-password' : 'current-password';
     $('login-password').placeholder = up ? 'Password (8+ characters)' : 'Password';
     $('login-password').minLength = up ? 8 : 0;
-    $('login-form').hidden = false;
-    $('code-form').hidden = true;
-    $('login-message').textContent = '';
-    const sw = $('auth-switch');
-    sw.textContent = up ? 'Already have an account? ' : "Don't have an account? ";
-    const b = document.createElement('button');
-    b.type = 'button'; b.className = 'linkish';
-    b.textContent = up ? 'Log in' : 'Create one';
-    b.addEventListener('click', () => setMode(up ? 'login' : 'signup'));
-    sw.appendChild(b);
+    showForm('login-form');
+    setLinks(up ? [['Log in', 'login'], ['Reset Password', 'reset']] : [['Create account', 'signup'], ['Reset Password', 'reset']]);
   }
 
   function showCode() {
     $('auth-title').textContent = 'Check your email';
     $('code-email').textContent = email;
-    $('login-form').hidden = true;
-    $('code-form').hidden = false;
+    showForm('code-form');
     $('auth-switch').textContent = '';
     $('code').value = '';
     $('code').focus();
@@ -80,6 +98,27 @@
   onSubmit('code-form', async () => {
     const r = await A.verifyCode(email, $('code').value);
     if (r) return r;
+    await carryOn();
+    return null;
+  });
+
+  let resetEmail = '';
+  onSubmit('reset-form', async () => {
+    resetEmail = $('reset-email').value.trim().toLowerCase();
+    const r = await A.sendResetCode(resetEmail);
+    if (r) return r;
+    $('auth-title').textContent = 'Check your email';
+    $('reset-sent-to').textContent = resetEmail;
+    showForm('newpw-form');
+    $('reset-code').value = ''; $('new-password').value = '';
+    $('reset-code').focus();
+    return null;
+  });
+
+  onSubmit('newpw-form', async () => {
+    const r = await A.resetPassword(resetEmail, $('reset-code').value, $('new-password').value);
+    if (r) return r;
+    $('new-password').value = '';
     await carryOn();
     return null;
   });

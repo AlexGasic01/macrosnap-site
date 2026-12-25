@@ -134,6 +134,42 @@
     return 'Something went wrong. Please try again.';
   }
 
+  /** Email a password-reset code ("Reset password" template). Supabase
+   *  answers the same whether or not the email has an account. */
+  async function sendResetCode(email) {
+    const r = await auth('recover', { email: email.trim().toLowerCase() });
+    if (r.ok) return null;
+    if (r.status === 429) return 'Please wait a minute before asking for another code.';
+    if (r.status === 400 || r.status === 422) return 'Check your email address and try again.';
+    return 'Something went wrong. Please try again.';
+  }
+
+  /** Reset code + new password. Logs the person in. Returns null or a message. */
+  // A code works once: if setting the password fails after the code was
+  // accepted, the retry reuses that session instead of the code.
+  let recovered = null;
+  async function resetPassword(email, code, password) {
+    email = email.trim().toLowerCase();
+    if (recovered !== email) {
+      const v = await auth('verify', { type: 'recovery', email, token: code.trim() });
+      if (v.status === 429) return 'Too many tries. Please wait a few minutes.';
+      if (v.status >= 500) return 'Something went wrong. Please try again.';
+      if (!v.ok || !v.data.access_token) return 'That code is wrong or has expired.';
+      save(v.data);
+      recovered = email;
+    }
+    const res = await fetch(API + '/auth/v1/user', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', apikey: KEY, Authorization: 'Bearer ' + session.access_token },
+      body: JSON.stringify({ password }),
+    });
+    if (res.ok) { recovered = null; return null; }
+    const d = await res.json().catch(() => ({}));
+    if (d.error_code === 'same_password') return 'That\'s your current password. Pick a new one.';
+    if (d.error_code === 'weak_password' || res.status === 422) return 'Use a password with at least 8 characters.';
+    return 'Something went wrong. Please try again.';
+  }
+
   async function login(email, password) {
     const r = await auth('token?grant_type=password', { email: email.trim().toLowerCase(), password });
     if (r.ok && r.data.access_token) { save(r.data); return null; }
@@ -222,7 +258,7 @@
     PAGES, PLANS, WEB_PURCHASES, APP_STORE,
     get email() { return session ? session.email : ''; },
     loggedIn: () => !!session,
-    CONFIRM, login, signup, verifyCode, resendCode, logout, status, homeFor,
+    CONFIRM, login, signup, verifyCode, resendCode, sendResetCode, resetPassword, logout, status, homeFor,
     requireLogin, checkout, setPendingPlan, afterAuth,
   };
 })();
