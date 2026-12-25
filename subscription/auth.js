@@ -40,7 +40,7 @@
   ];
 
   const APP_STORE = 'https://apps.apple.com/us/app/macrosnap-ai-calorie-tracker/id6759880124';
-  const PAGES = { login: '/login/', account: '/subscription/', paywall: '/subscription/paywall/' };
+  const PAGES = { login: '/login/', signup: '/login/?mode=signup', account: '/subscription/', paywall: '/subscription/paywall/' };
 
   let session = null;   // { access_token, refresh_token, expires_at (s), email }
   try { session = JSON.parse(sessionStorage.getItem(STORE)); } catch { session = null; }
@@ -94,10 +94,50 @@
   }
 
   /** Email + password login. Returns null on success, or a message to show. */
+  // Returned instead of a message when the email still needs its code.
+  const CONFIRM = 'confirm';
+
+  /** New email + password account. Supabase emails a 6-digit code ("Confirm
+   *  sign up" template). Returns CONFIRM (enter the code next), null if
+   *  already signed in (email confirmation off), or a message to show. */
+  async function signup(email, password) {
+    const r = await auth('signup', { email: email.trim().toLowerCase(), password });
+    if (r.ok && r.data.access_token) { save(r.data); return null; }
+    if (r.ok) {
+      // With confirmation on, an email that already has a confirmed account
+      // comes back with no identities and no email is sent.
+      const u = r.data.user || r.data;
+      if (u && Array.isArray(u.identities) && u.identities.length === 0) return 'There\'s already an account with this email. Log in instead.';
+      return CONFIRM;
+    }
+    if (r.code === 'weak_password' || /password/i.test(r.data.msg || '')) return 'Use a password with at least 8 characters.';
+    if (r.code === 'user_already_exists') return 'There\'s already an account with this email. Log in instead.';
+    if (r.status === 429) return 'Too many tries. Please wait a few minutes.';
+    if (r.status === 400 || r.status === 422) return 'Check your email address and try again.';
+    return 'Something went wrong. Please try again.';
+  }
+
+  /** The 6-digit code from the email. Returns null on success or a message. */
+  async function verifyCode(email, code) {
+    const r = await auth('verify', { type: 'email', email: email.trim().toLowerCase(), token: code.trim() });
+    if (r.ok && r.data.access_token) { save(r.data); return null; }
+    if (r.status === 429) return 'Too many tries. Please wait a few minutes.';
+    if (r.status >= 500) return 'Something went wrong. Please try again.';
+    return 'That code is wrong or has expired.';
+  }
+
+  /** Send the signup code again. Returns null or a message. */
+  async function resendCode(email) {
+    const r = await auth('resend', { type: 'signup', email: email.trim().toLowerCase() });
+    if (r.ok) return null;
+    if (r.status === 429) return 'Please wait a minute before asking for another code.';
+    return 'Something went wrong. Please try again.';
+  }
+
   async function login(email, password) {
     const r = await auth('token?grant_type=password', { email: email.trim().toLowerCase(), password });
     if (r.ok && r.data.access_token) { save(r.data); return null; }
-    if (r.code === 'email_not_confirmed') return 'Confirm your email in the app first, then log in here.';
+    if (r.code === 'email_not_confirmed') return CONFIRM;
     if (r.status === 429) return 'Too many tries. Please wait a few minutes.';
     if (r.status >= 500) return 'Something went wrong. Please try again.';
     return 'Wrong email or password.';
@@ -125,6 +165,32 @@
    *  no subscription. "unknown" (RevenueCat not connected, or unreachable)
    *  goes to the account page so a paying customer is never shown a paywall. */
   const homeFor = (s) => (s && s.status === 'inactive' ? PAGES.paywall : PAGES.account);
+
+  // The plan picked on the paywall, kept while the person signs in or up.
+  const PLAN_KEY = 'ms-sub-plan';
+  const setPendingPlan = (id) => { try { sessionStorage.setItem(PLAN_KEY, id); } catch {} };
+  const takePendingPlan = () => {
+    let id = null;
+    try { id = sessionStorage.getItem(PLAN_KEY); sessionStorage.removeItem(PLAN_KEY); } catch {}
+    return PLANS.some((p) => p.id === id) ? id : null;
+  };
+
+  /** After logging in or signing up: subscribers go to their account page;
+   *  anyone who picked a plan on the paywall goes on to checkout; everyone
+   *  else goes where homeFor() says. Returns false if the session died. */
+  async function afterAuth() {
+    const s = await status();
+    if (!s) return false;
+    const plan = takePendingPlan();
+    if (s.status === 'active') { location.replace(PAGES.account); return true; }
+    if (plan && WEB_PURCHASES) {
+      const problem = await checkout(plan);
+      if (problem) { setPendingPlan(plan); location.replace(PAGES.paywall); }
+      return true;
+    }
+    location.replace(homeFor(s));
+    return true;
+  }
 
   /** For pages that need a login: bounce to /login if there's no session. */
   async function requireLogin() {
@@ -156,6 +222,7 @@
     PAGES, PLANS, WEB_PURCHASES, APP_STORE,
     get email() { return session ? session.email : ''; },
     loggedIn: () => !!session,
-    login, logout, status, homeFor, requireLogin, checkout,
+    CONFIRM, login, signup, verifyCode, resendCode, logout, status, homeFor,
+    requireLogin, checkout, setPendingPlan, afterAuth,
   };
 })();

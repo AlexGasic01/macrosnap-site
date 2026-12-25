@@ -7,7 +7,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <link rel="icon" href="/assets/icon.png" />
   <title>MacroSnap Pro | MacroSnap</title>
-  <meta name="robots" content="noindex" />
   <meta name="description" content="Subscribe to MacroSnap Pro." />
   <link rel="stylesheet" href="/styles.css" />
 </head>
@@ -27,7 +26,7 @@
   <ul class="nav-links" id="navLinks">
     <li><a class="nav-link" href="/">Home</a></li>
     <li><a class="nav-link" href="/support/">Support</a></li>
-    <li><a class="nav-link active" href="/login/">Manage Subscription</a></li>
+    <li><a class="nav-link active" href="/subscription/paywall/">Manage Subscription</a></li>
   </ul>
 
   <a class="nav-cta" href="https://apps.apple.com/us/app/macrosnap-ai-calorie-tracker/id6759880124" target="_blank" rel="noopener noreferrer">Get the App →</a>
@@ -44,7 +43,7 @@
   <div class="drawer-list">
     <a class="drawer-link" href="/">Home</a>
     <a class="drawer-link" href="/support/">Support</a>
-    <a class="drawer-link active" href="/login/">Manage Subscription</a>
+    <a class="drawer-link active" href="/subscription/paywall/">Manage Subscription</a>
   </div>
   <div class="drawer-foot">
     <a class="btn btn-cta btn-block" href="https://apps.apple.com/us/app/macrosnap-ai-calorie-tracker/id6759880124" target="_blank" rel="noopener noreferrer">Get the App →</a>
@@ -54,8 +53,9 @@
 <main id="main">
 
   <!-- ══════════════════ PAGE: PAYWALL ══════════════════ -->
-  <!-- Copies the app's paywall. Shown after login when the account has no
-       active subscription. No session -> /login/; active -> /subscription/.
+  <!-- Copies the app's paywall. Manage Subscription in the top bar opens it;
+       no login needed. Start My Transformation -> sign up / log in -> checkout.
+       Logged-in subscribers -> /subscription/.
        Plans/prices: PLANS in /subscription/auth.js. While WEB_PURCHASES is
        off, the button opens the App Store; on, it starts a web checkout. -->
   <section class="paywall" id="paywall" hidden>
@@ -81,7 +81,7 @@
     <button class="pw-cta fu" type="button" id="pw-cta" style="--d:.2s">Start My Transformation</button>
     <p class="pw-msg" id="buy-message" role="alert"></p>
 
-    <p class="pw-links"><a href="/privacy/">Privacy Policy</a> · <a href="https://www.apple.com/legal/internet-services/itunes/dev/stdeula/" target="_blank" rel="noopener noreferrer">Terms of Use</a> · <button type="button" id="pw-signout">Log out</button></p>
+    <p class="pw-links"><a href="/privacy/">Privacy Policy</a> · <a href="https://www.apple.com/legal/internet-services/itunes/dev/stdeula/" target="_blank" rel="noopener noreferrer">Terms of Use</a> · <button type="button" id="pw-auth">Log in</button></p>
     <p class="pw-billed" id="pw-billed"></p>
   </section>
 
