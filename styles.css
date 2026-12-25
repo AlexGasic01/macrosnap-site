@@ -766,6 +766,30 @@ img.shot { width: 100%; height: 100%; object-fit: cover; object-position: top ce
 .plan-note:empty { display: none; }
 .btn:disabled { opacity: .55; cursor: default; filter: none; }
 
+/* ═══════════════ /requestdeletion ═══════════════ */
+.del-card { max-width: 520px; }
+.del-card .icon { color: var(--accent); }
+.del-card section[hidden] { display: none; }
+.del-card p { font-size: 14px; }
+.del-card p + p { margin-top: 10px; }
+.del-card strong, .del-card b { color: var(--text); font-weight: 600; }
+.del-steps, .del-list {
+  margin: 12px 0 18px; padding-left: 20px;
+  display: flex; flex-direction: column; gap: 7px;
+}
+.del-steps li, .del-list li { font-size: 14px; line-height: 1.6; color: var(--body); padding-left: 4px; }
+.del-card .del-notice { margin: 0 0 22px; }
+.del-card .form { margin-top: 18px; }
+.del-card .form .btn { align-self: flex-start; }
+.del-code { font-size: 20px !important; letter-spacing: 6px; max-width: 200px; }
+.del-warn { color: #FF8A80; font-weight: 600; }
+.btn-danger { background: #E5534B; color: #fff; }
+.btn-danger:hover { filter: brightness(1.08); }
+.del-again { margin-top: 12px; }
+.del-help { display: block; margin-top: 18px; font-size: 12.5px !important; line-height: 1.65; color: var(--body); }
+.del-help a, .del-card .del-message a { color: var(--accent); }
+.del-message { margin-top: 14px; color: #FF8A80; font-weight: 600; }
+.del-message:empty { display: none; }
 /* ═══════════════ RESPONSIVE ═══════════════ */
 @media (max-width: 1000px) {
   .contact { grid-template-columns: 1fr; }
