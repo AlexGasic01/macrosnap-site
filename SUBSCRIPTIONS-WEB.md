@@ -26,9 +26,12 @@ paywall is sent to `/subscription`. The shared code is in `subscription/auth.js`
   - Until `REVENUECAT_SECRET_KEY` is set, the endpoint answers `unknown`. The page
     then shows "manage it where you bought it" with App Store and Google Play
     links.
-- **Paywall plans.** They are built but hidden while `WEB_PURCHASES = false` in
-  `subscription/auth.js`. Until then the paywall shows a "Subscribe in the app"
-  button.
+- **Paywall.** It copies the app's paywall: Monthly $4.99/mo and Yearly
+  $2.50/mo ($29.99 a year, SAVE 50%).
+  - The prices are display text in `PLANS` in `subscription/auth.js`. Keep them
+    in step with what the app and checkout actually charge.
+  - While `WEB_PURCHASES = false`, **Start My Transformation** opens the App
+    Store. When it's on, the button starts a web checkout for the selected plan.
 
 ## Showing real subscription status
 
@@ -60,8 +63,8 @@ Then:
    - Pass `user.id` along as the customer or app user id.
    - Keep any secret key in a Vercel environment variable, never in the page.
 2. In `subscription/auth.js`:
-   - Fill in `PLANS`. Each plan's `id` is what the endpoint receives, and you also
-     set its name and price text there.
+   - Check `PLANS`. Each plan's `id` is what the endpoint receives, and its
+     `price`, `per`, `billed` and `badge` are what the paywall shows.
    - Set `WEB_PURCHASES = true`.
 3. Set the checkout's success and cancel URLs to
    `https://www.macrosnap.shop/subscription`. After paying, the person lands back

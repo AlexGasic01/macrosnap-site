@@ -18,13 +18,19 @@
 
   // ── Web purchasing (off until checkout is wired up) ──────────────
   const WEB_PURCHASES = false;
-  // id is what /api/subscription-checkout receives. Fill in real names and
-  // prices to match what you sell; nothing here is charged by itself.
+  // Shown on the paywall. id is what /api/subscription-checkout receives.
+  // These are display text only (copied from the app's paywall); the real
+  // price is whatever the checkout charges, so keep the two in step.
+  //   price + per  -> the big number on the card ("$2.50" "/mo")
+  //   billed       -> the line under the button for the selected plan
+  //   badge        -> optional pill on top of the card
+  //   selected     -> picked when the page opens
   const PLANS = [
-    { id: 'monthly', name: 'Monthly', price: '', per: 'per month', note: '' },
-    { id: 'yearly',  name: 'Yearly',  price: '', per: 'per year',  note: '' },
+    { id: 'monthly', name: 'Monthly', price: '$4.99', per: '/mo', billed: '$4.99 a month' },
+    { id: 'yearly',  name: 'Yearly',  price: '$2.50', per: '/mo', billed: '$29.99 a year', badge: 'SAVE 50%', selected: true },
   ];
 
+  const APP_STORE = 'https://apps.apple.com/us/app/macrosnap-ai-calorie-tracker/id6759880124';
   const PAGES = { login: '/login/', account: '/subscription/', paywall: '/subscription/paywall/' };
 
   let session = null;   // { access_token, refresh_token, expires_at (s), email }
@@ -132,7 +138,7 @@
   }
 
   window.MSAccount = {
-    PAGES, PLANS, WEB_PURCHASES,
+    PAGES, PLANS, WEB_PURCHASES, APP_STORE,
     get email() { return session ? session.email : ''; },
     loggedIn: () => !!session,
     login, logout, status, homeFor, requireLogin, checkout,
