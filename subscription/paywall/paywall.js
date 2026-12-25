@@ -1,5 +1,7 @@
-// /subscription/paywall: shown after login when the person has no active
-// subscription. No session -> /login; already subscribed -> /subscription.
+// /subscription/paywall: the first thing Manage Subscription shows. No login
+// needed to see it. Start My Transformation remembers the plan and asks the
+// person to sign up or log in, then carries on to checkout (afterAuth in
+// /subscription/auth.js). Logged-in subscribers go to /subscription.
 // Plans come from PLANS in /subscription/auth.js.
 (() => {
   const A = window.MSAccount;
@@ -38,25 +40,28 @@
     const cta = $('pw-cta');
     if (cta.disabled) return;
     $('buy-message').textContent = '';
-    // Web checkout isn't wired up yet: buy in the app instead.
+    // Web checkout is switched off: buy in the app instead.
     if (!A.WEB_PURCHASES) { window.open(A.APP_STORE, '_blank', 'noopener'); return; }
+    A.setPendingPlan(selected);
+    if (!A.loggedIn()) { location.href = A.PAGES.signup; return; }
     cta.disabled = true;
-    const problem = await A.checkout(selected);
-    if (problem) $('buy-message').textContent = problem;
-    cta.disabled = false;
+    try {
+      if (!(await A.afterAuth())) location.href = A.PAGES.signup;
+    } finally {
+      cta.disabled = false;
+    }
   });
 
-  $('pw-signout').addEventListener('click', A.logout);
+  // Bottom link: Log out when logged in, Log in when not.
+  const authLink = $('pw-auth');
+  if (A.loggedIn()) { authLink.textContent = 'Log out'; authLink.addEventListener('click', A.logout); }
+  else { authLink.textContent = 'Log in'; authLink.addEventListener('click', () => { location.href = A.PAGES.login; }); }
 
-  A.requireLogin().then(async (ok) => {
-    if (!ok) return;
-    renderPlans();
-    $('paywall').hidden = false;
+  renderPlans();
+  $('paywall').hidden = false;
 
-    // Someone who subscribed meanwhile (or opened this page directly) goes
-    // to their account page instead.
-    const s = await A.status();
-    if (!s) return location.replace(A.PAGES.login);
-    if (s.status === 'active') location.replace(A.PAGES.account);
-  });
+  // A logged-in subscriber has nothing to buy: send them to their account.
+  if (A.loggedIn()) {
+    A.status().then((s) => { if (s && s.status === 'active') location.replace(A.PAGES.account); });
+  }
 })();

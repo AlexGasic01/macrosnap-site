@@ -1,21 +1,32 @@
 # Manage Subscription pages
 
-**Manage Subscription** in the top bar goes to `/login`. After logging in:
+**Manage Subscription** in the top bar opens the **paywall** first,
+`/subscription/paywall`. No login is needed to see it.
 
-- **No active subscription** (RevenueCat says so) goes to the paywall, `/subscription/paywall`.
-- **Active subscription, or status unknown** goes to the account page, `/subscription`.
+1. The person picks a plan and taps **Start My Transformation**.
+   - **Web purchases off** (`WEB_PURCHASES = false`, the current setting): the
+     button opens the App Store. Nobody is asked to sign in.
+   - **Web purchases on**: the picked plan is remembered for that tab and they
+     go to `/login/?mode=signup`.
+2. **Create account** or **Log in** with email and password.
+   - New accounts, and logins to accounts that were never confirmed, enter the
+     6-digit code from the "Confirm sign up" email.
+3. Then (`afterAuth` in `subscription/auth.js`):
+   - **Already subscribed** → `/subscription`, the account page.
+   - **Picked a plan** → RevenueCat checkout for that plan.
+   - **Otherwise** → the paywall if they have no subscription, or the account
+     page if their status is unknown.
 
-"Unknown" covers two cases: RevenueCat isn't connected, or RevenueCat can't be
-reached. It goes to the account page so that a paying customer is never shown
-the paywall. **So nobody sees the paywall until `REVENUECAT_SECRET_KEY` is set**
-(see below).
+The paywall's bottom link says **Log in** when logged out and **Log out** when
+logged in. Logged-in subscribers who open the paywall are sent to
+`/subscription`. `/subscription` sends logged-out visitors to `/login`.
 
-Both pages send logged-out visitors to `/login`. A subscriber who opens the
-paywall is sent to `/subscription`. The shared code is in `subscription/auth.js`.
+Accounts made on the website can only be used in the app once the app's email
+login is released.
 
 ## What works now
 
-- **Log in.** Only email and password accounts can log in, through Supabase's
+- **Log in / Create account.** Only email and password accounts are supported, through Supabase's
   `POST /auth/v1/token?grant_type=password` with the public anon key.
   - People who signed in with Apple or Google are sent to their App Store or
     Google Play settings.

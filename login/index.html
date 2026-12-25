@@ -26,7 +26,7 @@
   <ul class="nav-links" id="navLinks">
     <li><a class="nav-link" href="/">Home</a></li>
     <li><a class="nav-link" href="/support/">Support</a></li>
-    <li><a class="nav-link active" href="/login/">Manage Subscription</a></li>
+    <li><a class="nav-link active" href="/subscription/paywall/">Manage Subscription</a></li>
   </ul>
 
   <a class="nav-cta" href="https://apps.apple.com/us/app/macrosnap-ai-calorie-tracker/id6759880124" target="_blank" rel="noopener noreferrer">Get the App →</a>
@@ -43,7 +43,7 @@
   <div class="drawer-list">
     <a class="drawer-link" href="/">Home</a>
     <a class="drawer-link" href="/support/">Support</a>
-    <a class="drawer-link active" href="/login/">Manage Subscription</a>
+    <a class="drawer-link active" href="/subscription/paywall/">Manage Subscription</a>
   </div>
   <div class="drawer-foot">
     <a class="btn btn-cta btn-block" href="https://apps.apple.com/us/app/macrosnap-ai-calorie-tracker/id6759880124" target="_blank" rel="noopener noreferrer">Get the App →</a>
@@ -52,14 +52,16 @@
 
 <main id="main">
 
-  <!-- ══════════════════ PAGE: LOG IN ══════════════════ -->
-  <!-- Manage Subscription in the top bar lands here. After login: no active
-       subscription -> /subscription/paywall/, otherwise -> /subscription/.
-       Email + password accounts only. Logic: /subscription/auth.js + login.js -->
+  <!-- ══════════════════ PAGE: LOG IN / SIGN UP ══════════════════ -->
+  <!-- Reached from the paywall (Start My Transformation -> ?mode=signup) or its
+       Log in link. Email + password accounts only; new accounts confirm with
+       the 6-digit code from the "Confirm sign up" email. After that:
+       subscribers -> /subscription/, a plan picked on the paywall -> checkout.
+       Logic: /subscription/auth.js + login.js -->
   <section class="static-page">
     <div class="page-head">
       <div class="wrap">
-        <h1 class="fu" style="--d:.08s">Log in</h1>
+        <h1 class="fu" style="--d:.08s" id="auth-title">Log in</h1>
       </div>
     </div>
 
@@ -69,9 +71,18 @@
           <form id="login-form" class="form">
             <input id="login-email" type="email" autocomplete="email" placeholder="Email" aria-label="Email" required>
             <input id="login-password" type="password" autocomplete="current-password" placeholder="Password" aria-label="Password" required>
-            <button class="btn btn-cta btn-block" type="submit">Log in</button>
+            <button class="btn btn-cta btn-block" type="submit" id="auth-submit">Log in</button>
           </form>
+
+          <form id="code-form" class="form" hidden>
+            <p class="auth-note">We emailed a 6-digit code to <b id="code-email"></b>.</p>
+            <input id="code" class="auth-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="123456" aria-label="Code" required>
+            <button class="btn btn-cta btn-block" type="submit">Continue</button>
+            <p class="auth-switch"><button type="button" class="linkish" id="code-resend">Send a new code</button> · <button type="button" class="linkish" id="code-back">Use a different email</button></p>
+          </form>
+
           <p class="sub-message" id="login-message" role="alert"></p>
+          <p class="auth-switch" id="auth-switch"></p>
         </div>
       </div>
     </section>
