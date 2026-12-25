@@ -47,6 +47,13 @@ pages, and the endpoints use them to check who is logged in.
 
 ## Web purchasing (RevenueCat Web Billing)
 
+> **Currently OFF** (`WEB_PURCHASES = false`). Start My Transformation opens the
+> App Store for now. Turn it on only after the app calls
+> `Purchases.logIn(<supabase user id>)` and that update has shipped. Add
+> `REVENUECAT_SECRET_KEY` at the same time, not before: until the app logs
+> people in, every subscriber is stored under an anonymous id, so the website
+> would see paying customers as unsubscribed and show them the paywall.
+
 Web purchasing goes through RevenueCat Web Billing, paid through Stripe, using a
 **Web Purchase Link**: `PURCHASE_LINK` in `subscription/auth.js`. It is
 `https://pay.rev.cat/povivxyxuwbbeucj/`.

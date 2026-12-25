@@ -20,7 +20,9 @@
 
   // ── Web purchasing (off until checkout is wired up) ──────────────
   // Set false to send the paywall button to the App Store instead.
-  const WEB_PURCHASES = true;
+  // OFF until the app calls Purchases.logIn(<supabase user id>) and that
+  // update is out; until then a web purchase would not unlock the app.
+  const WEB_PURCHASES = false;
   // RevenueCat > Web > Web Purchase Links. Keep the trailing slash.
   const PURCHASE_LINK = 'https://pay.rev.cat/povivxyxuwbbeucj/';
   // Shown on the paywall. id is the RevenueCat package identifier in the
