@@ -59,36 +59,17 @@
     <div class="page-head">
       <div class="wrap">
         <h1 class="fu" style="--d:.08s">Manage Subscription</h1>
-        <p class="lead fu" style="--d:.16s">Your MacroSnap account and subscription.</p>
       </div>
     </div>
 
     <section class="section">
       <div class="wrap sub-wrap">
-        <div id="sub-account" hidden>
-          <div class="card sub-card">
-            <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></div>
-            <h3>Your account</h3>
-            <p>Logged in as <strong id="acct-email"></strong></p>
-            <button class="btn btn-soft sub-signout" type="button" id="sign-out">Log out</button>
+        <div class="card acct-card" id="sub-account" hidden>
+          <div class="acct-row">
+            <span class="acct-email" id="acct-email"></span>
+            <button class="acct-link" type="button" id="sign-out">Log out</button>
           </div>
-
-          <div class="card sub-card">
-            <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg></div>
-            <h3>Your subscription</h3>
-            <p id="plan-status">Checking your subscription…</p>
-            <a class="btn btn-cta sub-portal" id="see-plans" href="/subscription/paywall/" hidden>See plans</a>
-            <div class="sub-manage" id="plan-manage">
-              <p>Subscriptions bought in the app are managed by Apple or Google. Cancel or change yours there:</p>
-              <div class="sub-btns">
-                <a class="btn btn-soft" href="https://apps.apple.com/account/subscriptions" target="_blank" rel="noopener noreferrer">App Store subscriptions</a>
-                <a class="btn btn-soft" href="https://play.google.com/store/account/subscriptions" target="_blank" rel="noopener noreferrer">Google Play subscriptions</a>
-              </div>
-            </div>
-            <a class="btn btn-cta sub-portal" id="plan-portal" href="#" target="_blank" rel="noopener noreferrer" hidden>Manage subscription</a>
-          </div>
-
-          <p class="tiny sub sub-help">Need help? <a href="/support/">Contact support</a>. Want to delete your account? <a href="/requestdeletion">Delete it here</a>.</p>
+          <div id="plan-rows"><div class="acct-row"><span class="acct-muted">Checking…</span></div></div>
         </div>
       </div>
     </section>

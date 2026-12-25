@@ -773,6 +773,16 @@ img.shot { width: 100%; height: 100%; object-fit: cover; object-position: top ce
 .auth-note b { color: var(--text); font-weight: 600; word-break: break-all; }
 .auth-code { font-size: 20px !important; letter-spacing: 6px; text-align: center; }
 .auth-switch { margin-top: 16px; text-align: center; font-size: 13.5px; color: var(--body); }
+.sub-wrap > .acct-card { max-width: 520px; padding: 6px 22px; }
+.acct-card[hidden] { display: none; }
+.acct-row { display: flex; align-items: center; gap: 12px; padding: 16px 0; min-height: 60px; }
+.acct-row + .acct-row, #plan-rows .acct-row { border-top: 1px solid var(--border); }
+.acct-email { flex: 1; min-width: 0; font-size: 15px; font-weight: 600; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.acct-label { flex: 1; font-size: 14.5px; color: var(--text); }
+.acct-muted { font-size: 14px; color: var(--body); }
+.acct-row .pill { margin: 0; }
+.acct-link { font: inherit; font-size: 13.5px; font-weight: 600; color: var(--accent); background: none; border: 0; padding: 0; cursor: pointer; white-space: nowrap; }
+.acct-link:hover { text-decoration: underline; }
 .sub-card.is-busy { opacity: .5; pointer-events: none; }
 /* ── Paywall (copies the app's) ── */
 .paywall { max-width: 400px; margin: 0 auto; padding: 44px 20px 64px; display: flex; flex-direction: column; }

@@ -35,20 +35,36 @@ module.exports = async (req, res) => {
     const sub = ((await r.json()) || {}).subscriber || {};
 
     const now = Date.now();
-    const active = Object.entries(sub.entitlements || {})
-      .filter(([, e]) => !e.expires_date || Date.parse(e.expires_date) > now);
-    if (!active.length) return send(res, 200, { status: "inactive" });
+    const live = (d) => !d || Date.parse(d) > now;
+    const active = Object.entries(sub.entitlements || {}).filter(([, e]) => live(e.expires_date));
+    if (!active.length) return send(res, 200, { status: "inactive", subscriptions: [] });
 
-    // Pick the entitlement that lasts longest, then describe its product.
-    active.sort((a, b) => (Date.parse(b[1].expires_date) || Infinity) - (Date.parse(a[1].expires_date) || Infinity));
-    const [, ent] = active[0];
-    const p = (sub.subscriptions || {})[ent.product_identifier] || {};
+    // Every active subscription, one per store, so someone subscribed both in
+    // the app and on the website sees both.
+    const subs = Object.entries(sub.subscriptions || {})
+      .filter(([, p]) => live(p.expires_date) && !p.refunded_at)
+      .map(([product, p]) => ({
+        product,
+        store: p.store || null,                      // app_store | play_store | stripe | rc_billing | promotional | ...
+        expires_at: p.expires_date || null,
+        will_renew: !p.unsubscribe_detected_at,
+      }));
+
+    // An entitlement can be active with no matching subscription (e.g. a
+    // lifetime or promotional grant): still report it.
+    if (!subs.length) {
+      const [, ent] = active[0];
+      subs.push({ product: ent.product_identifier, store: null, expires_at: ent.expires_date || null, will_renew: false });
+    }
+
     send(res, 200, {
       status: "active",
-      product: ent.product_identifier,
-      store: p.store || null,                        // app_store | play_store | stripe | rc_billing | ...
-      expires_at: ent.expires_date || null,
-      will_renew: !p.unsubscribe_detected_at,
+      subscriptions: subs,
+      // Kept for older callers: the first subscription's details.
+      product: subs[0].product,
+      store: subs[0].store,
+      expires_at: subs[0].expires_at,
+      will_renew: subs[0].will_renew,
       management_url: sub.management_url || null,
     });
   } catch (e) {
