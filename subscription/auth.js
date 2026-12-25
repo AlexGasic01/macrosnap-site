@@ -27,7 +27,7 @@
   //   selected     -> picked when the page opens
   const PLANS = [
     { id: 'monthly', name: 'Monthly', price: '$4.99', per: '/mo', billed: '$4.99 a month' },
-    { id: 'yearly',  name: 'Yearly',  price: '$2.50', per: '/mo', billed: '$29.99 a year', badge: 'SAVE 50%', selected: true },
+    { id: 'yearly',  name: 'Yearly',  price: '$2.50', per: '/mo', billed: '$30 a year', badge: 'SAVE 50%', selected: true },
   ];
 
   const APP_STORE = 'https://apps.apple.com/us/app/macrosnap-ai-calorie-tracker/id6759880124';
