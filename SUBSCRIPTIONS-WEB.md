@@ -27,7 +27,7 @@ paywall is sent to `/subscription`. The shared code is in `subscription/auth.js`
     then shows "manage it where you bought it" with App Store and Google Play
     links.
 - **Paywall.** It copies the app's paywall: Monthly $4.99/mo and Yearly
-  $2.50/mo ($30 a year, SAVE 50%).
+  $2.50/mo ($30 a year, 3 DAYS FREE badge).
   - The prices are display text in `PLANS` in `subscription/auth.js`. Keep them
     in step with what the app and checkout actually charge.
   - While `WEB_PURCHASES = false`, **Start My Transformation** opens the App
