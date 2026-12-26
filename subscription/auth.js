@@ -205,6 +205,7 @@
   // The plan picked on the paywall, kept while the person signs in or up.
   const PLAN_KEY = 'ms-sub-plan';
   const setPendingPlan = (id) => { try { sessionStorage.setItem(PLAN_KEY, id); } catch {} };
+  const clearPendingPlan = () => { try { sessionStorage.removeItem(PLAN_KEY); } catch {} };
   const takePendingPlan = () => {
     let id = null;
     try { id = sessionStorage.getItem(PLAN_KEY); sessionStorage.removeItem(PLAN_KEY); } catch {}
@@ -259,6 +260,6 @@
     get email() { return session ? session.email : ''; },
     loggedIn: () => !!session,
     CONFIRM, login, signup, verifyCode, resendCode, sendResetCode, resetPassword, logout, status, homeFor,
-    requireLogin, checkout, setPendingPlan, afterAuth,
+    requireLogin, checkout, setPendingPlan, clearPendingPlan, afterAuth,
   };
 })();

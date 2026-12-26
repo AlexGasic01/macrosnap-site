@@ -78,6 +78,7 @@
             <p class="auth-note">We emailed a 6-digit code to <b id="code-email"></b>.</p>
             <input id="code" class="auth-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="123456" aria-label="Code" required>
             <button class="btn btn-cta btn-block" type="submit">Continue</button>
+            <p class="auth-spam">CHECK SPAM FOLDER</p>
             <p class="auth-switch"><button type="button" class="linkish" id="code-resend">Send a new code</button> · <button type="button" class="linkish" id="code-back">Use a different email</button></p>
           </form>
 
@@ -91,6 +92,7 @@
             <input id="reset-code" class="auth-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="123456" aria-label="Code" required>
             <input id="new-password" type="password" autocomplete="new-password" minlength="8" placeholder="New password (8+ characters)" aria-label="New password" required>
             <button class="btn btn-cta btn-block" type="submit">Set new password</button>
+            <p class="auth-spam">CHECK SPAM FOLDER</p>
           </form>
 
           <p class="sub-message" id="login-message" role="alert"></p>
