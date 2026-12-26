@@ -65,7 +65,7 @@ pages, and the endpoints use them to check who is logged in.
 
 Web purchasing goes through RevenueCat Web Billing, paid through Stripe, using a
 **Web Purchase Link**: `PURCHASE_LINK` in `subscription/auth.js`. It is
-`https://pay.rev.cat/povivxyxuwbbeucj/`.
+`https://pay.rev.cat/sandbox/klhbgzsawbzvnpxu/ (sandbox; live link was https://pay.rev.cat/povivxyxuwbbeucj/)`.
 
 **Start My Transformation** sends the person to:
 
