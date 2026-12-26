@@ -3,6 +3,11 @@
 (() => {
   const A = window.MSAccount;
   const $ = (id) => document.getElementById(id);
+
+  // A plan is only picked on the paywall, after logging in. One left over in
+  // this tab (e.g. from an older version of the flow) must not send someone
+  // who's just signing in straight to checkout.
+  A.clearPendingPlan();
   let mode = new URLSearchParams(location.search).get('mode') === 'signup' ? 'signup' : 'login';
   let email = '';
 

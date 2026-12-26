@@ -769,6 +769,7 @@ img.shot { width: 100%; height: 100%; object-fit: cover; object-position: top ce
 .login-card .form { margin-top: 0; }
 .login-card form[hidden], .auth-switch:empty { display: none; }
 .sub-message.is-ok { color: var(--accent); }
+.auth-spam { text-align: center; font-size: 13px; font-weight: 700; letter-spacing: .5px; color: #FF5A52; }
 .auth-note { font-size: 14px; color: var(--body); }
 .auth-note b { color: var(--text); font-weight: 600; word-break: break-all; }
 .auth-code { font-size: 20px !important; letter-spacing: 6px; text-align: center; }
