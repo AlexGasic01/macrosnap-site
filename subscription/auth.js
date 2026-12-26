@@ -24,7 +24,7 @@
   // update is out; until then a web purchase would not unlock the app.
   const WEB_PURCHASES = true;   // TEMPORARY: on for a flow test, switch back off after
   // RevenueCat > Web > Web Purchase Links. Keep the trailing slash.
-  const PURCHASE_LINK = 'https://pay.rev.cat/sandbox/klhbgzsawbzvnpxu/';   // SANDBOX (test) link
+  const PURCHASE_LINK = 'https://pay.rev.cat/povivxyxuwbbeucj/';   // LIVE link (sandbox: https://pay.rev.cat/sandbox/klhbgzsawbzvnpxu/)
   // Shown on the paywall. id is the RevenueCat package identifier in the
   // offering behind PURCHASE_LINK; it's passed as ?package_id= so checkout
   // opens on the plan they picked.
