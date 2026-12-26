@@ -1,7 +1,6 @@
-// /subscription/paywall: the first thing Manage Subscription shows. No login
-// needed to see it. Start My Transformation remembers the plan and asks the
-// person to sign up or log in, then carries on to checkout (afterAuth in
-// /subscription/auth.js). Logged-in subscribers go to /subscription.
+// /subscription/paywall: shown after sign up / log in when the account has no
+// active subscription. Logged out -> sign up; subscribers -> /subscription.
+// Start My Transformation goes straight to checkout for the picked plan.
 // Plans come from PLANS in /subscription/auth.js.
 (() => {
   const A = window.MSAccount;
@@ -36,32 +35,34 @@
     select(selected);
   }
 
+  // Logged out: sign up / log in first; they come back here afterwards if
+  // they have no subscription.
+  if (!A.loggedIn()) { location.replace(A.PAGES.signup); return; }
+
   $('pw-cta').addEventListener('click', async () => {
     const cta = $('pw-cta');
     if (cta.disabled) return;
     $('buy-message').textContent = '';
     // Web checkout is switched off: buy in the app instead.
     if (!A.WEB_PURCHASES) { window.open(A.APP_STORE, '_blank', 'noopener'); return; }
-    A.setPendingPlan(selected);
-    if (!A.loggedIn()) { location.href = A.PAGES.signup; return; }
     cta.disabled = true;
     try {
-      if (!(await A.afterAuth())) location.href = A.PAGES.signup;
+      A.setPendingPlan(selected);
+      if (!(await A.afterAuth())) location.replace(A.PAGES.signup);
     } finally {
       cta.disabled = false;
     }
   });
 
-  // Bottom link: Log out when logged in, Log in when not.
-  const authLink = $('pw-auth');
-  if (A.loggedIn()) { authLink.textContent = 'Log out'; authLink.addEventListener('click', A.logout); }
-  else { authLink.textContent = 'Log in'; authLink.addEventListener('click', () => { location.href = A.PAGES.login; }); }
+  $('pw-auth').textContent = 'Log out';
+  $('pw-auth').addEventListener('click', A.logout);
 
   renderPlans();
   $('paywall').hidden = false;
 
-  // A logged-in subscriber has nothing to buy: send them to their account.
-  if (A.loggedIn()) {
-    A.status().then((s) => { if (s && s.status === 'active') location.replace(A.PAGES.account); });
-  }
+  // Subscribed meanwhile, or opened this page directly: go to the account page.
+  A.status().then((s) => {
+    if (!s) location.replace(A.PAGES.signup);
+    else if (s.status === 'active') location.replace(A.PAGES.account);
+  });
 })();

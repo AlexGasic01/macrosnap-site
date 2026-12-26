@@ -1,25 +1,23 @@
 # Manage Subscription pages
 
-**Manage Subscription** in the top bar opens the **paywall** first,
-`/subscription/paywall`. No login is needed to see it.
+**Manage Subscription** in the top bar opens **Create account**,
+`/login/?mode=signup`. The links under the form switch to **Log in** or
+**Reset Password**.
 
-1. The person picks a plan and taps **Start My Transformation**.
-   - **Web purchases off** (`WEB_PURCHASES = false`, the current setting): the
-     button opens the App Store. Nobody is asked to sign in.
-   - **Web purchases on**: the picked plan is remembered for that tab and they
-     go to `/login/?mode=signup`.
-2. **Create account** or **Log in** with email and password.
+1. The person signs up or logs in with email and password.
    - New accounts, and logins to accounts that were never confirmed, enter the
      6-digit code from the "Confirm sign up" email.
-3. Then (`afterAuth` in `subscription/auth.js`):
-   - **Already subscribed** → `/subscription`, the account page.
-   - **Picked a plan** → RevenueCat checkout for that plan.
-   - **Otherwise** → the paywall if they have no subscription, or the account
-     page if their status is unknown.
+   - Anyone already logged in during that tab skips straight on.
+2. Then (`afterAuth` in `subscription/auth.js`):
+   - **Active subscription** → `/subscription`, the account page.
+   - **No active subscription** → `/subscription/paywall`.
+   - **Status unknown** (RevenueCat unreachable) → the account page.
+3. On the paywall, **Start My Transformation** goes straight to RevenueCat
+   checkout for the picked plan. While `WEB_PURCHASES = false`, it opens the App
+   Store instead.
 
-The paywall's bottom link says **Log in** when logged out and **Log out** when
-logged in. Logged-in subscribers who open the paywall are sent to
-`/subscription`. `/subscription` sends logged-out visitors to `/login`.
+Both pages send logged-out visitors to sign-up. A subscriber who opens the
+paywall is sent to `/subscription`.
 
 Accounts made on the website can only be used in the app once the app's email
 login is released.
