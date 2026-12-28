@@ -1388,3 +1388,22 @@ img.shot { width: 100%; height: 100%; object-fit: cover; object-position: top ce
 }
 
 
+
+/* ══════════════ Get started (after a web purchase) ══════════════ */
+.sub-wrap > .tut-card { max-width: 520px; list-style: none; margin: 0 auto; padding: 6px 22px; }
+.tut-step { display: flex; align-items: flex-start; gap: 14px; padding: 18px 0; }
+.tut-step + .tut-step { border-top: 1px solid var(--border); }
+.tut-num { flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: #0b0b0b; font-weight: 800; font-size: 14px; }
+.tut-body { flex: 1; min-width: 0; }
+.tut-text { display: block; font-size: 16px; font-weight: 600; color: var(--text); line-height: 1.35; padding-top: 4px; }
+.tut-text b { color: var(--accent); }
+.tut-stores { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+.tut-stores .appstore img { height: 44px; display: block; }
+.play-badge { display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 12px 0 10px; border-radius: 7px; border: 1px solid #a6a6a6; background: #000; color: #fff; cursor: pointer; font: inherit; text-align: left; }
+.play-badge svg { width: 22px; height: 24px; }
+.play-badge span { display: flex; flex-direction: column; font-size: 17px; font-weight: 600; line-height: 1.05; letter-spacing: -.2px; }
+.play-badge small { font-size: 9px; font-weight: 500; letter-spacing: .4px; }
+.tut-modal { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; padding: 24px; background: rgba(0,0,0,.6); }
+.tut-modal[hidden] { display: none; }
+.tut-modal-box { width: 100%; max-width: 320px; padding: 26px 22px 22px; text-align: center; }
+.tut-modal-title { font-size: 18px; font-weight: 700; color: var(--text); margin: 0 0 18px; }

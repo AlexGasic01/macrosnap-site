@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en" data-page="subscription">
+<head>
+<!-- charset must stay within the document's first 1024 bytes or browsers
+     stop looking for it. -->
+<meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <link rel="icon" href="/assets/icon.png" />
+  <title>Get Started | MacroSnap</title>
+  <meta name="robots" content="noindex" />
+  <meta name="description" content="How to start using MacroSnap after subscribing." />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+
+<!-- ══════════════════ TOP BAR ══════════════════ -->
+<!-- Links here are real hrefs rather than data-link buttons: the router in
+     app.js only paints sections that live on the current document, so from
+     this standalone page Home has to be an ordinary navigation. -->
+<nav class="nav" id="nav">
+ <div class="nav-inner">
+  <a class="nav-brand" href="/" aria-label="MacroSnap home">
+    <img class="mark" src="/assets/icon.png" width="28" height="28" alt="" />
+    <span class="wordmark">MacroSnap</span>
+  </a>
+
+  <ul class="nav-links" id="navLinks">
+    <li><a class="nav-link" href="/">Home</a></li>
+    <li><a class="nav-link" href="/support/">Support</a></li>
+    <li><a class="nav-link active" href="/login/?mode=signup">Manage Subscription</a></li>
+  </ul>
+
+  <a class="nav-cta" href="https://apps.apple.com/us/app/macrosnap-ai-calorie-tracker/id6759880124" target="_blank" rel="noopener noreferrer">Get the App →</a>
+
+  <button class="burger" id="burger" aria-label="Menu" aria-expanded="false">
+    <span></span><span></span><span></span>
+  </button>
+ </div>
+</nav>
+
+<!-- ══════════════════ MOBILE DRAWER ══════════════════ -->
+<div class="mobile-overlay" id="overlay" hidden></div>
+<aside class="drawer" id="drawer" hidden>
+  <div class="drawer-list">
+    <a class="drawer-link" href="/">Home</a>
+    <a class="drawer-link" href="/support/">Support</a>
+    <a class="drawer-link active" href="/login/?mode=signup">Manage Subscription</a>
+  </div>
+  <div class="drawer-foot">
+    <a class="btn btn-cta btn-block" href="https://apps.apple.com/us/app/macrosnap-ai-calorie-tracker/id6759880124" target="_blank" rel="noopener noreferrer">Get the App →</a>
+  </div>
+</aside>
+
+<main id="main">
+
+  <!-- ══════════════════ PAGE: GET STARTED ══════════════════ -->
+  <!-- Shown after a successful web purchase: set this page as the success
+       URL of the RevenueCat Web Purchase Link. No login needed. -->
+  <section class="static-page">
+    <div class="page-head">
+      <div class="wrap">
+        <h1 class="fu" style="--d:.08s">You're in! 🎉</h1>
+      </div>
+    </div>
+
+    <section class="section">
+      <div class="wrap sub-wrap">
+        <ol class="card tut-card">
+          <li class="tut-step">
+            <span class="tut-num">1</span>
+            <div class="tut-body">
+              <span class="tut-text">Download MacroSnap</span>
+              <div class="tut-stores">
+                <a class="appstore" href="https://apps.apple.com/us/app/macrosnap-ai-calorie-tracker/id6759880124" target="_blank" rel="noopener noreferrer">
+                  <img src="/assets/app-store-badge.svg" alt="Download on the App Store" />
+                </a>
+                <button class="play-badge" type="button" id="android-btn" aria-label="Get it on Google Play">
+                  <svg viewBox="0 0 24 26" aria-hidden="true"><path fill="#34A853" d="M1.2.5 13.3 12.9 1.1 25.4A1.7 1.7 0 0 1 .5 24V1.9c0-.6.3-1.1.7-1.4Z"/><path fill="#FBBC04" d="m17.4 17-4.1-4.1 4.1-4.2 4.9 2.8c1.4.8 1.4 2.1 0 2.9Z"/><path fill="#EA4335" d="M17.4 17 13.3 12.9 1.1 25.4c.5.5 1.2.5 2 .1Z"/><path fill="#4285F4" d="M17.4 8.7 3.1.4C2.3 0 1.6 0 1.2.5l12.1 12.4Z"/></svg>
+                  <span><small>GET IT ON</small>Google Play</span>
+                </button>
+              </div>
+            </div>
+          </li>
+          <li class="tut-step"><span class="tut-num">2</span><span class="tut-text">Open MacroSnap</span></li>
+          <li class="tut-step"><span class="tut-num">3</span><span class="tut-text">Click <b>Sign In</b> at the bottom of the screen</span></li>
+          <li class="tut-step"><span class="tut-num">4</span><span class="tut-text">Enter your details</span></li>
+          <li class="tut-step"><span class="tut-num">5</span><span class="tut-text">Start your journey! 🎉</span></li>
+        </ol>
+      </div>
+    </section>
+  </section>
+
+  <!-- Android isn't out yet. -->
+  <div class="tut-modal" id="android-modal" hidden>
+    <div class="tut-modal-box card" role="dialog" aria-modal="true" aria-labelledby="android-title">
+      <p class="tut-modal-title" id="android-title">Currently in progress</p>
+      <button class="btn btn-cta btn-block" type="button" id="android-close">OK</button>
+    </div>
+  </div>
+
+</main>
+
+<!-- ══════════════════ FOOTER ══════════════════ -->
+<footer class="footer">
+ <div class="footer-inner">
+  <a class="nav-brand" href="/">
+    <img class="mark" src="/assets/icon.png" width="24" height="24" alt="" />
+    <span class="wordmark">MacroSnap</span>
+  </a>
+  <span class="tiny sub">© 2026 MacroSnap. All rights reserved.</span>
+  <ul class="footer-links">
+    <li><a href="/">Home</a></li>
+    <li><a href="/support/">Support</a></li>
+    <li><a href="https://apps.apple.com/us/app/macrosnap-ai-calorie-tracker/id6759880124" target="_blank" rel="noopener noreferrer">App Store</a></li>
+    <li><a href="/privacy/">Privacy</a></li>
+    <li><button class="muted">Terms</button></li>
+  </ul>
+ </div>
+</footer>
+
+<script src="/app.js"></script>
+<script>
+  (() => {
+    const m = document.getElementById('android-modal');
+    const close = () => { m.hidden = true; };
+    document.getElementById('android-btn').addEventListener('click', () => { m.hidden = false; document.getElementById('android-close').focus(); });
+    document.getElementById('android-close').addEventListener('click', close);
+    m.addEventListener('click', (e) => { if (e.target === m) close(); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+  })();
+</script>
+</body>
+</html>

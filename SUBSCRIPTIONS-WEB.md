@@ -80,8 +80,11 @@ Web purchasing goes through RevenueCat Web Billing, paid through Stripe, using a
 - If RevenueCat ignores `package_id`, people simply choose the plan again on the
   checkout page.
 - The checkout opens in the same tab. After paying, RevenueCat redirects to
-  `/subscription/`, so set that as the success URL in the link settings. The
-  person is still logged in there.
+  `/subscription/welcome/`, so set
+  `https://www.macrosnap.shop/subscription/welcome/` as the success URL in the
+  link settings. That page shows the steps to start using the app: download,
+  open, Sign In, enter details. The Google Play button shows "Currently in
+  progress".
 - With `REVENUECAT_SECRET_KEY` set, `/subscription/` shows the new plan.
 
 **Yearly free trial, only for people who've never bought anything.** This
