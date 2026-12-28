@@ -50,7 +50,7 @@
   ];
 
   const APP_STORE = 'https://apps.apple.com/us/app/macrosnap-ai-calorie-tracker/id6759880124';
-  const PAGES = { login: '/login/', signup: '/login/?mode=signup', account: '/subscription/', paywall: '/subscription/paywall/' };
+  const PAGES = { login: '/login/', signup: '/login/?mode=signup', account: '/subscription/', paywall: '/subscription/paywall/', welcome: '/subscription/welcome/' };
 
   let session = null;   // { access_token, refresh_token, expires_at (s), email }
   try { session = JSON.parse(sessionStorage.getItem(STORE)); } catch { session = null; }
