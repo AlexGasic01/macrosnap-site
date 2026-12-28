@@ -1397,12 +1397,16 @@ img.shot { width: 100%; height: 100%; object-fit: cover; object-position: top ce
 .tut-body { flex: 1; min-width: 0; }
 .tut-text { display: block; font-size: 16px; font-weight: 600; color: var(--text); line-height: 1.35; padding-top: 4px; }
 .tut-text b { color: var(--accent); }
-.tut-stores { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
-.tut-stores .appstore img { height: 44px; display: block; }
-.play-badge { display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 12px 0 10px; border-radius: 7px; border: 1px solid #a6a6a6; background: #000; color: #fff; cursor: pointer; font: inherit; text-align: left; }
-.play-badge svg { width: 22px; height: 24px; }
-.play-badge span { display: flex; flex-direction: column; font-size: 17px; font-weight: 600; line-height: 1.05; letter-spacing: -.2px; }
-.play-badge small { font-size: 9px; font-weight: 500; letter-spacing: .4px; }
+/* Store buttons always side by side; on narrow phones they shrink to fit. */
+.tut-body { container-type: inline-size; }
+/* Height from the space available: both buttons together are about 6.4x their height wide. */
+.tut-stores { --bh: clamp(26px, 8vw, 44px); --bh: clamp(26px, calc((100cqw - 8px) / 6.5), 44px); display: flex; flex-wrap: nowrap; align-items: center; gap: 8px; margin-top: 12px; }
+.tut-stores .appstore { flex: none; }
+.tut-stores .appstore img { height: var(--bh); width: auto; display: block; }
+.play-badge { flex: none; display: inline-flex; align-items: center; gap: calc(var(--bh) * .18); height: var(--bh); padding: 0 calc(var(--bh) * .27) 0 calc(var(--bh) * .23); border-radius: calc(var(--bh) * .16); border: 1px solid #a6a6a6; background: #000; color: #fff; cursor: pointer; font: inherit; text-align: left; }
+.play-badge svg { width: calc(var(--bh) * .5); height: calc(var(--bh) * .55); }
+.play-badge span { display: flex; flex-direction: column; font-size: calc(var(--bh) * .385); font-weight: 600; line-height: 1.05; letter-spacing: -.2px; white-space: nowrap; }
+.play-badge small { font-size: calc(var(--bh) * .2); font-weight: 500; letter-spacing: .4px; }
 .tut-modal { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; padding: 24px; background: rgba(0,0,0,.6); }
 .tut-modal[hidden] { display: none; }
 .tut-modal-box { width: 100%; max-width: 320px; padding: 26px 22px 22px; text-align: center; }
