@@ -37,12 +37,13 @@ module.exports = async (req, res) => {
     const now = Date.now();
     const live = (d) => !d || Date.parse(d) > now;
 
-    // The yearly free trial is once per person. RevenueCat keeps expired
-    // subscriptions in `subscriptions`, so any yearly product there (trial or
-    // paid, any store), or any period that was a trial, means they've had it.
-    const YEARLY = /year|annual/i;
-    const trial_eligible = !Object.entries(sub.subscriptions || {})
-      .some(([product, p]) => YEARLY.test(product) || p.period_type === "trial");
+    // Free trial only for people who have never bought anything, matching
+    // RevenueCat's "Trial & intro eligibility: Has never made any purchase"
+    // on the yearly product. RevenueCat keeps expired purchases, so any
+    // subscription (any product, any store, trial or paid) or one-time
+    // purchase on record means no trial.
+    const trial_eligible = !Object.keys(sub.subscriptions || {}).length
+      && !Object.keys(sub.non_subscriptions || {}).length;
 
     const active = Object.entries(sub.entitlements || {}).filter(([, e]) => live(e.expires_date));
     if (!active.length) return send(res, 200, { status: "inactive", subscriptions: [], trial_eligible });
