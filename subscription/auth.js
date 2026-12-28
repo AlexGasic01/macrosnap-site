@@ -22,7 +22,7 @@
   // RevenueCat package identifier of the yearly product WITHOUT a free trial.
   // Empty = not set yet: returning customers still lose the badge, but
   // checkout falls back to the normal yearly package.
-  const YEARLY_NO_TRIAL_PACKAGE = '';
+  const YEARLY_NO_TRIAL_PACKAGE = 'macrosnapyearlyNOFREETRIAL3DAYS';
 
   // Set false to send the paywall button to the App Store instead.
   // OFF until the app calls Purchases.logIn(<supabase user id>) and that
