@@ -1,6 +1,6 @@
 /* ═══════════════════════════════════════════════════════════
    POST /api/subscription-status   (Authorization: Bearer <access_token>)
-     -> { status: "active" | "inactive" | "unknown", ... }
+     -> { status: "active" | "inactive" | "unknown", trial_eligible, ... }
 
    Called by /subscription after the person logs in.
 
@@ -36,8 +36,16 @@ module.exports = async (req, res) => {
 
     const now = Date.now();
     const live = (d) => !d || Date.parse(d) > now;
+
+    // The yearly free trial is once per person. RevenueCat keeps expired
+    // subscriptions in `subscriptions`, so any yearly product there (trial or
+    // paid, any store), or any period that was a trial, means they've had it.
+    const YEARLY = /year|annual/i;
+    const trial_eligible = !Object.entries(sub.subscriptions || {})
+      .some(([product, p]) => YEARLY.test(product) || p.period_type === "trial");
+
     const active = Object.entries(sub.entitlements || {}).filter(([, e]) => live(e.expires_date));
-    if (!active.length) return send(res, 200, { status: "inactive", subscriptions: [] });
+    if (!active.length) return send(res, 200, { status: "inactive", subscriptions: [], trial_eligible });
 
     // Every active subscription, one per store, so someone subscribed both in
     // the app and on the website sees both.
@@ -60,6 +68,7 @@ module.exports = async (req, res) => {
     send(res, 200, {
       status: "active",
       subscriptions: subs,
+      trial_eligible,
       // Kept for older callers: the first subscription's details.
       product: subs[0].product,
       store: subs[0].store,
