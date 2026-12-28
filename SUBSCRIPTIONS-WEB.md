@@ -84,6 +84,21 @@ Web purchasing goes through RevenueCat Web Billing, paid through Stripe, using a
   person is still logged in there.
 - With `REVENUECAT_SECRET_KEY` set, `/subscription/` shows the new plan.
 
+**Yearly free trial, only for people who've never bought anything.** This
+matches the yearly product's RevenueCat setting "Trial & intro eligibility:
+Has never made any purchase". RevenueCat enforces that rule at checkout.
+`/api/subscription-status` returns `trial_eligible: false` if the person's
+RevenueCat record has any purchase (any product, any store, trial or paid,
+expired or not). For them, the paywall:
+- shows a **SAVE 50%** badge on yearly in place of "3 DAYS FREE"
+- sends checkout to `YEARLY_NO_TRIAL_PACKAGE` in `subscription/auth.js`, the
+  package for the yearly product without a trial. It must be in the same
+  offering as `PURCHASE_LINK`.
+
+RevenueCat refuses the trial at checkout either way, so editing the link
+doesn't get around it. App Store purchases made under anonymous ids only
+count once the app calls `Purchases.logIn`.
+
 **In RevenueCat:**
 - Both web products must be attached to the same entitlement the app checks.
 - Yearly has a 3-day free trial, to match the badge on the paywall.

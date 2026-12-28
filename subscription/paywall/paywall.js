@@ -57,12 +57,27 @@
   $('pw-auth').textContent = 'Log out';
   $('pw-auth').addEventListener('click', A.logout);
 
+  // The button waits for the status check, so nobody who's had the trial
+  // can tap through to it before we know.
+  $('pw-cta').disabled = true;
   renderPlans();
   $('paywall').hidden = false;
 
-  // Subscribed meanwhile, or opened this page directly: go to the account page.
   A.status().then((s) => {
-    if (!s) location.replace(A.PAGES.signup);
-    else if (s.status === 'active') location.replace(A.PAGES.account);
+    // Subscribed meanwhile, or opened this page directly: go to the account page.
+    if (!s) return location.replace(A.PAGES.signup);
+    if (s.status === 'active') return location.replace(A.PAGES.account);
+    // Had the yearly trial before: same plan, no trial.
+    if (s.trial_eligible === false) {
+      for (const p of A.PLANS) {
+        if (!p.noTrial) continue;
+        const was = p.id;
+        if (p.noTrial.id) p.id = p.noTrial.id;
+        p.badge = p.noTrial.badge;
+        if (selected === was) selected = p.id;
+      }
+      renderPlans();
+    }
+    $('pw-cta').disabled = false;
   });
 })();

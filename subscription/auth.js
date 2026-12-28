@@ -19,6 +19,11 @@
   const STORE = 'ms-sub-session';
 
   // ── Web purchasing (off until checkout is wired up) ──────────────
+  // RevenueCat package identifier of the yearly product WITHOUT a free trial.
+  // Empty = not set yet: returning customers still lose the badge, but
+  // checkout falls back to the normal yearly package.
+  const YEARLY_NO_TRIAL_PACKAGE = 'macrosnapyearlyNOFREETRIAL3DAYS';
+
   // Set false to send the paywall button to the App Store instead.
   // OFF until the app calls Purchases.logIn(<supabase user id>) and that
   // update is out; until then a web purchase would not unlock the app.
@@ -36,7 +41,12 @@
   //   selected     -> picked when the page opens
   const PLANS = [
     { id: '$rc_monthly', name: 'Monthly', price: '$4.99', per: '/mo', billed: '$4.99 a month' },
-    { id: '$rc_annual',  name: 'Yearly',  price: '$2.50', per: '/mo', billed: '$30 a year', badge: '3 DAYS FREE', selected: true },
+    { id: '$rc_annual',  name: 'Yearly',  price: '$2.50', per: '/mo', billed: '$30 a year', badge: '3 DAYS FREE', selected: true,
+      // Someone who's had yearly before gets the same price with no trial:
+      // the badge reads SAVE 50% instead of 3 DAYS FREE, and checkout opens
+      // this package instead (the no-trial
+      // yearly product, in the same offering as PURCHASE_LINK).
+      noTrial: { id: YEARLY_NO_TRIAL_PACKAGE, badge: 'SAVE 50%' } },
   ];
 
   const APP_STORE = 'https://apps.apple.com/us/app/macrosnap-ai-calorie-tracker/id6759880124';
