@@ -277,14 +277,15 @@ p  { color: var(--body); }
 /* ═══════════════ PHONE FRAME ═══════════════ */
 .hero-visual { position: relative; display: flex; justify-content: center; }
 .phone {
-  position: relative; width: 300px; height: 610px;
+  position: relative; width: 300px; height: auto;
   background: #0E0E0E;
   border-radius: 42px; padding: 10px;
   box-shadow: 0 40px 90px rgba(0,0,0,.6), 0 0 0 1px rgba(61,211,138,.06);
   flex-shrink: 0;
 }
 .phone-screen {
-  position: relative; height: 100%; overflow: hidden;
+  /* Same shape as the screenshots (1206 x 2622), so nothing is cropped. */
+  position: relative; aspect-ratio: 1206 / 2622; overflow: hidden;
   background: var(--bg); border-radius: 33px;
 }
 .phone-img {
