@@ -1,11 +1,149 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-page="requestdeletion">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <link rel="icon" href="../assets/icon.png" />
-  <title>Request Deletion | MacroSnap</title>
-  <meta name="robots" content="noindex" />
+<!-- charset must stay within the document's first 1024 bytes or browsers
+     stop looking for it. -->
+<meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <link rel="icon" href="/assets/icon.png" />
+  <title>Delete your account | MacroSnap</title>
+  <meta name="description" content="Permanently delete your MacroSnap account and the data saved to it." />
+  <link rel="stylesheet" href="/styles.css" />
 </head>
-<body></body>
+<body>
+
+<!-- ══════════════════ TOP BAR ══════════════════ -->
+<!-- Links here are real hrefs rather than data-link buttons: the router in
+     app.js only paints sections that live on the current document, so from
+     this standalone page Home has to be an ordinary navigation. -->
+<nav class="nav" id="nav">
+ <div class="nav-inner">
+  <a class="nav-brand" href="/" aria-label="MacroSnap home">
+    <img class="mark" src="/assets/icon.png" width="28" height="28" alt="" />
+    <span class="wordmark">MacroSnap</span>
+  </a>
+
+  <ul class="nav-links" id="navLinks">
+    <li><a class="nav-link" href="/">Home</a></li>
+    <li><a class="nav-link" href="/support/">Support</a></li>
+    <li><a class="nav-link" href="/login/">Manage Subscription</a></li>
+  </ul>
+
+  <a class="nav-cta" href="https://apps.apple.com/us/app/macrosnap-ai-calorie-tracker/id6759880124" target="_blank" rel="noopener noreferrer">Get the App →</a>
+
+  <button class="burger" id="burger" aria-label="Menu" aria-expanded="false">
+    <span></span><span></span><span></span>
+  </button>
+ </div>
+</nav>
+
+<!-- ══════════════════ MOBILE DRAWER ══════════════════ -->
+<div class="mobile-overlay" id="overlay" hidden></div>
+<aside class="drawer" id="drawer" hidden>
+  <div class="drawer-list">
+    <a class="drawer-link" href="/">Home</a>
+    <a class="drawer-link" href="/support/">Support</a>
+    <a class="drawer-link" href="/login/">Manage Subscription</a>
+  </div>
+  <div class="drawer-foot">
+    <a class="btn btn-cta btn-block" href="https://apps.apple.com/us/app/macrosnap-ai-calorie-tracker/id6759880124" target="_blank" rel="noopener noreferrer">Get the App →</a>
+  </div>
+</aside>
+
+<main id="main">
+
+  <!-- ══════════════════ PAGE: DELETE ACCOUNT ══════════════════ -->
+  <!-- The app's Delete Account button and the Google Play listing both link
+       here. The page only uses the public (anon) key; whose account is deleted
+       is decided by the delete-account Edge Function from the access token the
+       emailed code produces. Never put the service_role key on this page. -->
+  <section class="static-page">
+    <div class="page-head">
+      <div class="wrap">
+        <h1 class="fu" style="--d:.08s">Delete your MacroSnap account</h1>
+        <p class="lead fu" style="--d:.16s">Confirm it's your account with a code we email you, then delete it right here. No app or login needed.</p>
+      </div>
+    </div>
+
+    <section class="section">
+      <div class="wrap">
+        <div class="card del-card fu" id="delete-account" style="--d:0s">
+
+          <section id="step-email">
+            <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M10 11v6"/><path d="M14 11v6"/></svg></div>
+            <h3>How it works</h3>
+            <ol class="del-steps">
+              <li>Enter the email on your account.</li>
+              <li>We email you a 6-digit code.</li>
+              <li>Enter the code to permanently delete your account.</li>
+            </ol>
+            <p>This permanently deletes:</p>
+            <ul class="del-list">
+              <li>Your account and email address</li>
+              <li>Your profile, goals and plan</li>
+              <li>All meals and weigh-ins saved to your account</li>
+            </ul>
+            <div class="notice del-notice">
+              <span class="notice-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg></span>
+              <span><b>This doesn't cancel your subscription.</b> Cancel it in your App Store or Google Play settings so you aren't charged again.</span>
+            </div>
+            <form id="email-form" class="form">
+              <label for="email">Email on your account
+                <input id="email" type="email" autocomplete="email" placeholder="you@example.com" required>
+              </label>
+              <button class="btn btn-cta" type="submit">Send code</button>
+            </form>
+            <p class="tiny sub del-help">Used Apple's Hide My Email? On your iPhone, open Settings, tap your name, then Sign in with Apple, then MacroSnap to find the address. If you're stuck, <a href="/support/">contact support</a> and we'll delete it for you.</p>
+          </section>
+
+          <section id="step-code" hidden>
+            <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg></div>
+            <h3>Check your email</h3>
+            <p>If there's an account for <strong id="sent-to"></strong>, we've emailed it a 6-digit code.</p>
+            <form id="code-form" class="form">
+              <label for="code">Code
+                <input id="code" class="del-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="123456" required>
+              </label>
+              <p class="del-warn">This can't be undone.</p>
+              <button class="btn btn-danger" type="submit">Permanently delete my account</button>
+            </form>
+            <button class="btn btn-soft del-again" type="button" id="start-over">Use a different email or resend</button>
+          </section>
+
+          <section id="step-done" hidden>
+            <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg></div>
+            <h3>Your account has been deleted.</h3>
+            <p>Meals and photos stored on your phone are removed when you delete the app.</p>
+            <p>Still subscribed? Cancel in your App Store or Google Play settings.</p>
+          </section>
+
+          <p id="message" class="del-message" role="alert"></p>
+        </div>
+      </div>
+    </section>
+  </section>
+
+</main>
+
+<!-- ══════════════════ FOOTER ══════════════════ -->
+<footer class="footer">
+ <div class="footer-inner">
+  <a class="nav-brand" href="/">
+    <img class="mark" src="/assets/icon.png" width="24" height="24" alt="" />
+    <span class="wordmark">MacroSnap</span>
+  </a>
+  <span class="tiny sub">© 2026 MacroSnap. All rights reserved.</span>
+  <ul class="footer-links">
+    <li><a href="/">Home</a></li>
+    <li><a href="/support/">Support</a></li>
+    <li><a href="https://apps.apple.com/us/app/macrosnap-ai-calorie-tracker/id6759880124" target="_blank" rel="noopener noreferrer">App Store</a></li>
+    <li><a href="/privacy/">Privacy</a></li>
+    <li><button class="muted">Terms</button></li>
+  </ul>
+ </div>
+</footer>
+
+<script src="/app.js"></script>
+<script src="/requestdeletion/delete.js"></script>
+</body>
 </html>
