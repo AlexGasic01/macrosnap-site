@@ -313,16 +313,16 @@ p  { color: var(--body); }
 }
 .dot.is-active { background: var(--accent); transform: scale(1.3); }
 
-/* Each .shot stacks in the same frame; only .is-active is visible */
+/* Each .shot stacks in the same frame; only .is-active is visible. It swaps
+   instantly, with no fade or zoom. */
 .shot {
   position: absolute; inset: 0;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
   background: var(--bg);
-  opacity: 0; transform: scale(1.015);
-  transition: opacity .35s var(--ease), transform .35s var(--ease);
+  opacity: 0;
   pointer-events: none;
 }
-.shot.is-active { opacity: 1; transform: none; }
+.shot.is-active { opacity: 1; }
 /* explicit size: an abs-positioned <img> with inset:0 alone falls back to
    its intrinsic width, which leaves object-fit doing nothing */
 img.shot { width: 100%; height: 100%; object-fit: cover; object-position: top center; }
